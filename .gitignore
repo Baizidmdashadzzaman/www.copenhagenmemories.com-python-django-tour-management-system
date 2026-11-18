@@ -16,3 +16,4 @@ staticfiles/
 Thumbs.db
 logs/
 trained-models/
+venv/
