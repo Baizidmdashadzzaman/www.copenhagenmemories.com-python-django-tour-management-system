@@ -157,6 +157,7 @@ def home_page_data(request):
     featured_blogs = BlogPost.objects.filter(status='published', is_featured=True).order_by('-created_at')[:3]
     faqs = FAQ.objects.filter(status='active', is_featured=True).order_by('display_order', '-created_at')[:6]
     souvenirs = Souvenir.objects.filter(status='active').order_by('-created_at')[:8]
+    bikes = Bike.objects.prefetch_related('bike_addons__addon').all().order_by('rank')[:6]
     team_members = TeamMember.objects.all().order_by('-created_at')[:6]
 
     serializer_context = {'request': request}
@@ -170,6 +171,7 @@ def home_page_data(request):
         'popular_tours': TourListSerializer(popular_tours, many=True, context=serializer_context).data,
         'all_tours': TourListSerializer(all_tours, many=True, context=serializer_context).data,
         'feature_sections': FeatureSectionSerializer(feature_sections, many=True, context=serializer_context).data,
+        'bikes': BikeSerializer(bikes, many=True, context=serializer_context).data,
         'customer_reviews': CustomerReviewStaticSerializer(reviews, many=True, context=serializer_context).data,
         'featured_blogs': BlogPostListSerializer(featured_blogs, many=True, context=serializer_context).data,
         'faqs': FAQSerializer(faqs, many=True, context=serializer_context).data,

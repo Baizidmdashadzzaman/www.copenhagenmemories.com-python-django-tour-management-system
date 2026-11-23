@@ -1,0 +1,56 @@
+{
+  "name": "Copenhagen Memories",
+  "short_name": "CphMemories",
+  "description": "Guided tours, bike rentals, and authentic souvenirs in Copenhagen, Denmark",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#CF3425",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "categories": ["travel", "lifestyle", "shopping"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Book Tours",
+      "short_name": "Tours",
+      "description": "Browse Copenhagen guided tours",
+      "url": "/tours",
+      "icons": [{ "src": "/icons/icon.svg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Rent a Bike",
+      "short_name": "Bikes",
+      "description": "Rent city and electric bikes in Copenhagen",
+      "url": "/bikes",
+      "icons": [{ "src": "/icons/icon.svg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Souvenirs Shop",
+      "short_name": "Shop",
+      "description": "Buy Copenhagen souvenirs and memories",
+      "url": "/souvenirs",
+      "icons": [{ "src": "/icons/icon.svg", "sizes": "96x96" }]
+    }
+  ]
+}

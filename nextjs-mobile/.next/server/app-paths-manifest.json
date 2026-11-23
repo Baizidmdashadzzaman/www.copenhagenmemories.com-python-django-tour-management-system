@@ -1,0 +1,8 @@
+{
+  "/page": "app/page.js",
+  "/bikes/page": "app/bikes/page.js",
+  "/souvenirs/page": "app/souvenirs/page.js",
+  "/tours/page": "app/tours/page.js",
+  "/account/page": "app/account/page.js",
+  "/tours/[slug]/page": "app/tours/[slug]/page.js"
+}

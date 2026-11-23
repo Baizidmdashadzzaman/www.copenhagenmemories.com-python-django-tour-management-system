@@ -1,4 +1,5 @@
 source venv/bin/activate
+systemctl restart copenhagenmemories
+
 sudo journalctl -u yourtour.service -n 100
 
-88.222.221.225

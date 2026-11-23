@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#CF3425" />
+      <stop offset="100%" stop-color="#9b1e13" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D" />
+      <stop offset="100%" stop-color="#98AA30" />
+    </linearGradient>
+  </defs>
+  <!-- Background Rounded App Icon -->
+  <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+  
+  <!-- Subtle Map/Compass Compass Rose Motif in Background -->
+  <circle cx="256" cy="256" r="180" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+  <circle cx="256" cy="256" r="130" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" stroke-dasharray="8 8"/>
+  
+  <!-- Copenhagen Iconic Nyhavn House Gable + Bike Silhouette -->
+  <!-- House 1 -->
+  <polygon points="120,250 160,200 200,250" fill="#F8FAFC" opacity="0.95"/>
+  <rect x="130" y="250" width="60" height="110" fill="#F8FAFC" opacity="0.95"/>
+  <rect x="145" y="265" width="12" height="16" fill="#CF3425" rx="2"/>
+  <rect x="163" y="265" width="12" height="16" fill="#CF3425" rx="2"/>
+  <rect x="145" y="295" width="12" height="16" fill="#CF3425" rx="2"/>
+  <rect x="163" y="295" width="12" height="16" fill="#CF3425" rx="2"/>
+  <rect x="150" y="325" width="20" height="35" fill="#1E293B" rx="2"/>
+
+  <!-- House 2 (Tall Central Gable) -->
+  <polygon points="195,230 256,155 317,230" fill="url(#gold)"/>
+  <rect x="205" y="230" width="102" height="130" fill="url(#gold)"/>
+  <rect x="225" y="245" width="16" height="20" fill="#1E293B" rx="2"/>
+  <rect x="271" y="245" width="16" height="20" fill="#1E293B" rx="2"/>
+  <rect x="225" y="280" width="16" height="20" fill="#1E293B" rx="2"/>
+  <rect x="271" y="280" width="16" height="20" fill="#1E293B" rx="2"/>
+  <rect x="244" y="315" width="24" height="45" fill="#CF3425" rx="3"/>
+
+  <!-- House 3 -->
+  <polygon points="312,255 352,210 392,255" fill="#F8FAFC" opacity="0.9"/>
+  <rect x="322" y="255" width="60" height="105" fill="#F8FAFC" opacity="0.9"/>
+  <rect x="337" y="270" width="12" height="16" fill="#CF3425" rx="2"/>
+  <rect x="355" y="270" width="12" height="16" fill="#CF3425" rx="2"/>
+  <rect x="337" y="300" width="12" height="16" fill="#CF3425" rx="2"/>
+  <rect x="355" y="300" width="12" height="16" fill="#CF3425" rx="2"/>
+
+  <!-- Water Wave at bottom (Canal) -->
+  <path d="M 60 380 Q 120 370, 180 380 T 300 380 T 420 380 T 460 380" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.7"/>
+  <path d="M 90 405 Q 150 395, 210 405 T 330 405 T 440 405" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- Text Copenhagen Memories -->
+  <text x="256" y="455" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="3">COPENHAGEN</text>
+  <text x="256" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="500" fill="url(#gold)" text-anchor="middle" letter-spacing="4">MEMORIES</text>
+</svg>
