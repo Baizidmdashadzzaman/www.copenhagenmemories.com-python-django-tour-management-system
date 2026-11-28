@@ -3,6 +3,7 @@ const backendUrl = process.env.BACKEND_API_URL || 'http://127.0.0.1:8000';
 
 const nextConfig = {
   reactStrictMode: true,
+  skipTrailingSlashRedirect: true,
   images: {
     unoptimized: true,
     remotePatterns: [

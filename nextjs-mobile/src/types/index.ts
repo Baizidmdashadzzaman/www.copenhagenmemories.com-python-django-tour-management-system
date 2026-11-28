@@ -59,12 +59,67 @@ export interface TourHighlight {
 
 export interface TourItinerary {
   id: number;
+  step_number?: number;
   day_title?: string;
   title: string;
   title_dk?: string;
   description: string;
   description_dk?: string;
   duration?: string;
+  duration_minutes?: number;
+  location?: string;
+}
+
+export interface TourPricingOption {
+  id: number;
+  participant_type: string;
+  min_age?: number;
+  max_age?: number;
+  price: string;
+  currency?: string;
+  description?: string;
+  description_dk?: string;
+  is_active?: boolean;
+}
+
+export interface TourTimeSlot {
+  id: number;
+  name: string;
+  status?: string;
+}
+
+export interface TourReview {
+  id: number;
+  customer_name: string;
+  customer_image?: string | null;
+  overall_rating: number;
+  title?: string;
+  review: string;
+  verified_booking?: boolean;
+  created_at: string;
+}
+
+export interface TeamMember {
+  id: number;
+  name: string;
+  image?: string | null;
+  address?: string;
+  full_details?: string;
+  facebook?: string;
+  twitter?: string;
+  instagram?: string;
+  linkedin?: string;
+  pinterest?: string;
+}
+
+export interface PickupLocation {
+  id: number;
+  name?: string;
+  title?: string;
+  address?: string;
+  city?: string;
+  phone?: string;
+  opening_hours?: string;
 }
 
 export interface Tour {
@@ -104,6 +159,9 @@ export interface Tour {
   live_guide?: boolean;
   audio_guide?: boolean;
   wheelchair_accessible?: boolean;
+  languages_offered?: string;
+  start_date?: string;
+  end_date?: string;
   calculated_average_rating: number;
   calculated_total_reviews: number;
   is_featured?: boolean;
@@ -118,11 +176,11 @@ export interface Tour {
   included_items?: Array<{ id: number; item: string; item_dk?: string }>;
   excluded_items?: Array<{ id: number; item: string; item_dk?: string }>;
   itinerary_steps?: TourItinerary[];
-  requirements?: Array<{ id: number; requirement: string }>;
-  faqs?: Array<{ id: number; question: string; answer: string }>;
-  time_slots?: Array<{ id: number; time: string; period?: string }>;
-  pricing_options?: Array<{ id: number; title: string; price: string }>;
-  reviews?: Review[];
+  requirements?: Array<{ id: number; requirement: string; requirement_dk?: string }>;
+  faqs?: Array<{ id: number; question: string; question_dk?: string; answer: string; answer_dk?: string }>;
+  time_slots?: TourTimeSlot[];
+  pricing_options?: TourPricingOption[];
+  reviews?: TourReview[];
   related_tours?: Tour[];
 }
 
@@ -267,5 +325,5 @@ export interface HomePageData {
   customer_reviews: Review[];
   featured_blogs: BlogPost[];
   faqs: FAQ[];
-  team_members?: any[];
+  team_members?: TeamMember[];
 }

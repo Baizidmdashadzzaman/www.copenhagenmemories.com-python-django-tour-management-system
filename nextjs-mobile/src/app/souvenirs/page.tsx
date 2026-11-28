@@ -96,13 +96,16 @@ export default function MobileSouvenirsPage() {
                       className="w-full h-full object-cover"
                       loading="lazy"
                     />
-                    {s.before_discount_price && (
+                    {s.before_discount_price_statue === 'active' && s.before_discount_price && (
                       <span className="absolute top-1.5 left-1.5 bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-md">
-                        SALE
+                        {s.before_discount_price_text || 'SALE'}
                       </span>
                     )}
                   </div>
                   <h3 className="text-xs font-bold text-slate-900 line-clamp-1">{s.title}</h3>
+                  <span className={`text-[9px] font-bold block mt-0.5 ${s.stock > 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                    {s.stock > 0 ? `In Stock (${s.stock} available)` : 'Out of Stock'}
+                  </span>
                   <p className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
                     {cleanDescription(s.description)}
                   </p>
@@ -110,17 +113,18 @@ export default function MobileSouvenirsPage() {
 
                 <div className="pt-2 flex items-center justify-between border-t border-slate-100 mt-2">
                   <div>
-                    <span className="text-sm font-black text-slate-900">€{priceNum}</span>
-                    {s.before_discount_price && (
+                    <span className="text-sm font-black text-slate-900">USD {priceNum}</span>
+                    {s.before_discount_price_statue === 'active' && s.before_discount_price && (
                       <span className="text-[10px] text-slate-400 line-through ml-1">
-                        €{s.before_discount_price}
+                        USD {s.before_discount_price}
                       </span>
                     )}
                   </div>
 
                   <button
+                    disabled={s.stock <= 0}
                     onClick={() => handleAddToCart(s)}
-                    className={`p-2 rounded-xl text-xs font-bold transition active:scale-90 flex items-center space-x-1 ${
+                    className={`p-2 rounded-xl text-xs font-bold transition active:scale-90 flex items-center space-x-1 disabled:opacity-40 ${
                       isJustAdded
                         ? 'bg-emerald-600 text-white'
                         : 'bg-brand text-white shadow-xs'

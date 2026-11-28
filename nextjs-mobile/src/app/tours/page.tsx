@@ -23,12 +23,14 @@ function ToursContent() {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get('category') || 'all';
   const initialSearch = searchParams.get('search') || '';
+  const initialCity = searchParams.get('city') || '';
 
   const [tours, setTours] = useState<Tour[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [cityFilter, setCityFilter] = useState(initialCity);
   const [selectedTourForBooking, setSelectedTourForBooking] = useState<Tour | null>(null);
 
   const { wishlistIds, toggleWishlist } = useAuth();
@@ -43,13 +45,13 @@ function ToursContent() {
 
   useEffect(() => {
     setLoading(true);
-    fetchTours(selectedCategory, searchQuery)
+    fetchTours(selectedCategory, searchQuery, cityFilter)
       .then((res) => {
         setTours(res);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery, cityFilter]);
 
   return (
     <div className="space-y-4 px-4 pt-3 pb-6 animate-fade-in">

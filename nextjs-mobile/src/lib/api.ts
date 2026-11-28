@@ -1,4 +1,4 @@
-import { HomePageData, Tour, Bike, Souvenir } from '@/types';
+import { HomePageData, Tour, Bike, Souvenir, PickupLocation, BlogPost } from '@/types';
 import {
   MOCK_HOME_DATA,
   MOCK_TOURS,
@@ -6,25 +6,37 @@ import {
   MOCK_SOUVENIRS
 } from './mock-data';
 
-// Use live API with fallback
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
-const BACKEND_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:8000';
+function getApiBase(): string {
+  if (typeof window !== 'undefined') {
+    // Use same-origin Next.js rewrite (/api/* -> Django /api/*) so desktop, localhost, and mobile LAN all work without CORS issues
+    return '/api';
+  }
+  const backend = process.env.BACKEND_API_URL || 'http://127.0.0.1:8000';
+  return `${backend.replace(/\/$/, '')}/api`;
+}
 
-// Helper to format/ensure valid absolute image URL
+// Helper to normalize Django /media/ image URLs to go through Next.js same-origin /media/:path* proxy
 export function resolveImageUrl(url?: string | null): string {
   if (!url || typeof url !== 'string' || !url.trim()) {
     return 'https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?w=800&auto=format&fit=crop&q=80';
   }
-  if (url.startsWith('http://') || url.startsWith('https://')) {
-    return url;
+  const trimmed = url.trim();
+  const mediaIdx = trimmed.indexOf('/media/');
+  if (mediaIdx !== -1) {
+    return trimmed.slice(mediaIdx);
   }
-  if (url.startsWith('/')) {
-    return `${BACKEND_BASE}${url}`;
+  if (trimmed.startsWith('media/')) {
+    return `/${trimmed}`;
   }
-  return `${BACKEND_BASE}/${url}`;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  return `/media/${trimmed}`;
 }
 
-// Cache helper for offline-first instant preloaded shell
 function getFromCache<T>(key: string): T | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -32,7 +44,7 @@ function getFromCache<T>(key: string): T | null {
     if (!item) return null;
     const { data } = JSON.parse(item);
     return data as T;
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -49,12 +61,27 @@ function saveToCache<T>(key: string, data: T): void {
   }
 }
 
-// 1. Fetch Real Home Page Aggregator (Sliders, Tours, Categories, Reviews, Blogs, Souvenirs, FAQs)
+function extractApiError(errData: any, fallback: string): string {
+  if (!errData) return fallback;
+  if (typeof errData.detail === 'string') return errData.detail;
+  if (typeof errData.message === 'string') return errData.message;
+  if (typeof errData === 'object') {
+    const firstKey = Object.keys(errData)[0];
+    if (firstKey) {
+      const val = errData[firstKey];
+      if (Array.isArray(val) && val.length > 0) return `${firstKey}: ${val[0]}`;
+      if (typeof val === 'string') return `${firstKey}: ${val}`;
+    }
+  }
+  return fallback;
+}
+
+// 1. Fetch Real Home Page Aggregator
 export async function fetchHomePageData(): Promise<HomePageData> {
   const cached = getFromCache<HomePageData>('home_page');
 
   try {
-    const res = await fetch(`${API_BASE}/home/`, {
+    const res = await fetch(`${getApiBase()}/home/`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     });
@@ -63,7 +90,7 @@ export async function fetchHomePageData(): Promise<HomePageData> {
       saveToCache('home_page', data);
       return data;
     }
-  } catch (err) {
+  } catch {
     console.warn('[API] Django server unreachable, using cached home data or fallback.');
   }
 
@@ -71,37 +98,38 @@ export async function fetchHomePageData(): Promise<HomePageData> {
 }
 
 // 2. Fetch Real Tours List
-export async function fetchTours(categorySlug?: string, searchQuery?: string): Promise<Tour[]> {
-  const cacheKey = `tours_${categorySlug || 'all'}_${searchQuery || ''}`;
+export async function fetchTours(categorySlug?: string, searchQuery?: string, cityId?: string): Promise<Tour[]> {
+  const cacheKey = `tours_${categorySlug || 'all'}_${searchQuery || ''}_${cityId || ''}`;
   const cached = getFromCache<Tour[]>(cacheKey);
 
   try {
     const query = new URLSearchParams();
     if (categorySlug && categorySlug !== 'all') query.set('category', categorySlug);
     if (searchQuery) query.set('search', searchQuery);
+    if (cityId) query.set('city', cityId);
 
-    const res = await fetch(`${API_BASE}/tours/?${query.toString()}`, {
+    const res = await fetch(`${getApiBase()}/tours/?${query.toString()}`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     });
     if (res.ok) {
       const data = await res.json();
       const tours: Tour[] = Array.isArray(data) ? data : data.results || [];
-      if (tours.length > 0) {
-        saveToCache(cacheKey, tours);
-        return tours;
-      }
+      saveToCache(cacheKey, tours);
+      return tours;
     }
-  } catch (err) {
+  } catch {
     console.warn('[API] fetchTours error, using cache/fallback');
   }
 
   if (cached && cached.length > 0) return cached;
 
-  // Filter fallback mock
   let tours = MOCK_TOURS;
   if (categorySlug && categorySlug !== 'all') {
     tours = tours.filter((t) => t.category?.slug === categorySlug);
+  }
+  if (cityId) {
+    tours = tours.filter((t) => String(t.city?.id) === String(cityId));
   }
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
@@ -120,7 +148,7 @@ export async function fetchTourDetail(tourIdOrSlug: string | number): Promise<To
   const cached = getFromCache<Tour>(cacheKey);
 
   try {
-    const res = await fetch(`${API_BASE}/tours/${tourIdOrSlug}/`, {
+    const res = await fetch(`${getApiBase()}/tours/${tourIdOrSlug}/`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     });
@@ -129,24 +157,97 @@ export async function fetchTourDetail(tourIdOrSlug: string | number): Promise<To
       saveToCache(cacheKey, data);
       return data;
     }
-  } catch (err) {
+  } catch {
     console.warn('[API] fetchTourDetail error, using cache/fallback');
   }
 
   if (cached) return cached;
 
-  // Search fallback mock
-  const id = typeof tourIdOrSlug === 'number' ? tourIdOrSlug : parseInt(tourIdOrSlug.split('-').pop() || '0');
+  const id = typeof tourIdOrSlug === 'number' ? tourIdOrSlug : parseInt(String(tourIdOrSlug).split('-').pop() || '0');
   const found = MOCK_TOURS.find((t) => t.id === id || t.slug === tourIdOrSlug || t.slug_id === tourIdOrSlug);
   return found || MOCK_TOURS[0];
 }
 
-// 4. Fetch Real Bikes List
+// 4. Validate Coupon
+export async function validateCoupon(
+  code: string,
+  subtotal: number
+): Promise<{ valid: boolean; code?: string; discount_type?: string; discount_value?: number; calculated_discount?: number; message?: string }> {
+  try {
+    const res = await fetch(`${getApiBase()}/coupons/validate/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, subtotal })
+    });
+    const data = await res.json();
+    return data;
+  } catch {
+    return { valid: false, message: 'Unable to validate coupon right now.' };
+  }
+}
+
+// 5. Submit Tour Booking (matches BookingCreateSerializer)
+export async function submitTourBooking(bookingData: {
+  tour_id: number;
+  tour_date: string;
+  tour_time?: string;
+  tour_time_slot?: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone?: string;
+  country?: string;
+  special_requirements?: string;
+  pickup_location?: string;
+  customer_notes?: string;
+  coupon_code?: string;
+  participants: Array<{
+    participant_type: string;
+    first_name?: string;
+    last_name?: string;
+    age?: number;
+    special_requirements?: string;
+  }>;
+}): Promise<{ success: boolean; bookingNumber?: string; paymentUrl?: string | null; booking?: any; message: string }> {
+  try {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cph_auth_token') : null;
+    const res = await fetch(`${getApiBase()}/bookings/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Token ${token}` } : {})
+      },
+      body: JSON.stringify(bookingData)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      return {
+        success: true,
+        bookingNumber: data.booking_number,
+        paymentUrl: data.payment_url || null,
+        booking: data.booking,
+        message: data.message || 'Tour booking confirmed!'
+      };
+    }
+
+    return {
+      success: false,
+      message: extractApiError(data, 'Could not complete booking. Please check your details.')
+    };
+  } catch {
+    return {
+      success: false,
+      message: 'Network error connecting to booking server. Please try again.'
+    };
+  }
+}
+
+// 6. Fetch Real Bikes List
 export async function fetchBikes(): Promise<Bike[]> {
   const cached = getFromCache<Bike[]>('bikes_list');
 
   try {
-    const res = await fetch(`${API_BASE}/bikes/`, {
+    const res = await fetch(`${getApiBase()}/bikes/`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     });
@@ -158,33 +259,82 @@ export async function fetchBikes(): Promise<Bike[]> {
         return bikes;
       }
     }
-  } catch (err) {
+  } catch {
     console.warn('[API] fetchBikes error, using fallback');
   }
 
   return cached || MOCK_BIKES;
 }
 
-// 5. Fetch Real Bike Detail
+// 7. Fetch Real Bike Detail
 export async function fetchBikeDetail(bikeId: string | number): Promise<Bike | null> {
   try {
-    const res = await fetch(`${API_BASE}/bikes/${bikeId}/`, {
+    const res = await fetch(`${getApiBase()}/bikes/${bikeId}/`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     });
     if (res.ok) {
       return await res.json();
     }
-  } catch (err) {}
+  } catch {}
   return MOCK_BIKES.find((b) => b.id === Number(bikeId)) || MOCK_BIKES[0];
 }
 
-// 6. Fetch Real Souvenirs List
+// 8. Submit Bike Booking (matches BikeBookingCreateSerializer)
+export async function submitBikeBooking(data: {
+  bike_id: number;
+  name: string;
+  email: string;
+  phone: string;
+  address?: string;
+  other_info?: string;
+  start_date: string;
+  end_date: string;
+  start_time?: string;
+  end_time?: string;
+  bike_quantity: number;
+  addons?: Array<{ addon_id: number; quantity: number }>;
+}): Promise<{ success: boolean; bookingNumber?: string; paymentUrl?: string | null; booking?: any; message: string }> {
+  try {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('cph_auth_token') : null;
+    const res = await fetch(`${getApiBase()}/bikes/book/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Token ${token}` } : {})
+      },
+      body: JSON.stringify(data)
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) {
+      return {
+        success: true,
+        bookingNumber: json.booking_number,
+        paymentUrl: json.payment_url || null,
+        booking: json.booking,
+        message: json.message || 'Bike reserved!'
+      };
+    }
+
+    return {
+      success: false,
+      message: extractApiError(json, 'Could not reserve bike. Please check your details.')
+    };
+  } catch {
+    return {
+      success: false,
+      message: 'Network error connecting to booking server. Please try again.'
+    };
+  }
+}
+
+// 9. Fetch Real Souvenirs List & Detail & Pickup Locations
 export async function fetchSouvenirs(): Promise<Souvenir[]> {
   const cached = getFromCache<Souvenir[]>('souvenirs_list');
 
   try {
-    const res = await fetch(`${API_BASE}/souvenirs/`, {
+    const res = await fetch(`${getApiBase()}/souvenirs/`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store'
     });
@@ -196,51 +346,58 @@ export async function fetchSouvenirs(): Promise<Souvenir[]> {
         return souvenirs;
       }
     }
-  } catch (err) {
+  } catch {
     console.warn('[API] fetchSouvenirs error, using fallback');
   }
 
   return cached || MOCK_SOUVENIRS;
 }
 
-// 7. Submit Tour Booking
-export async function submitTourBooking(bookingData: any): Promise<{ success: boolean; bookingNumber?: string; message: string }> {
+export async function fetchSouvenirDetail(idOrSlug: string | number): Promise<Souvenir | null> {
   try {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('cph_auth_token') : null;
-    const res = await fetch(`${API_BASE}/bookings/`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Token ${token}` } : {})
-      },
-      body: JSON.stringify(bookingData)
+    const res = await fetch(`${getApiBase()}/souvenirs/${idOrSlug}/`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
     });
-
     if (res.ok) {
-      const data = await res.json();
-      return {
-        success: true,
-        bookingNumber: data.booking_number,
-        message: 'Tour booking confirmed!'
-      };
+      return await res.json();
     }
-  } catch (err) {
-    console.warn('[API] submitTourBooking error, simulating local success');
-  }
-
-  const randomNum = 'CPH-' + Math.floor(100000 + Math.random() * 900000);
-  return {
-    success: true,
-    bookingNumber: randomNum,
-    message: 'Booking voucher reserved successfully!'
-  };
+  } catch {}
+  return MOCK_SOUVENIRS.find((s) => s.id === Number(idOrSlug) || s.slug_id === String(idOrSlug)) || null;
 }
 
-// 8. Submit Bike Booking
-export async function submitBikeBooking(data: any): Promise<{ success: boolean; bookingNumber?: string; message: string }> {
+export async function fetchPickupLocations(): Promise<PickupLocation[]> {
+  try {
+    const res = await fetch(`${getApiBase()}/souvenirs/pickup-locations/`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return Array.isArray(data) ? data : data.results || [];
+    }
+  } catch {}
+  return [];
+}
+
+// 10. Submit Souvenir Cart Checkout (matches SouvenirOrderCreateSerializer)
+export async function submitCartCheckout(data: {
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  delivery_method: 'delivery' | 'pickup';
+  address?: string;
+  city?: string;
+  postal_code?: string;
+  pickup_location_id?: number | null;
+  pickup_date?: string | null;
+  pickup_time?: string | null;
+  items: Array<{ souvenir_id: number; quantity: number }>;
+}): Promise<{ success: boolean; orderNumber?: string; order?: any; message: string }> {
   try {
     const token = typeof window !== 'undefined' ? localStorage.getItem('cph_auth_token') : null;
-    const res = await fetch(`${API_BASE}/bikes/book/`, {
+    const res = await fetch(`${getApiBase()}/cart/checkout/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -249,26 +406,87 @@ export async function submitBikeBooking(data: any): Promise<{ success: boolean; 
       body: JSON.stringify(data)
     });
 
+    const json = await res.json().catch(() => ({}));
     if (res.ok) {
-      const json = await res.json();
-      return { success: true, bookingNumber: json.booking_number, message: 'Bike reserved!' };
+      return {
+        success: true,
+        orderNumber: json.order_number,
+        order: json.order,
+        message: json.message || 'Order placed successfully!'
+      };
     }
-  } catch (err) {
-    console.warn('[API] submitBikeBooking error, simulating local success');
-  }
 
-  const randomNum = 'BIKE-' + Math.floor(100000 + Math.random() * 900000);
-  return {
-    success: true,
-    bookingNumber: randomNum,
-    message: 'Bike reservation confirmed! Show voucher at pickup.'
-  };
+    return {
+      success: false,
+      message: extractApiError(json, 'Could not place order. Please check your details.')
+    };
+  } catch {
+    return {
+      success: false,
+      message: 'Network error connecting to order server. Please try again.'
+    };
+  }
 }
 
-// 9. AI Chat Assistant
+// 11. Blogs, Contact & Newsletter
+export async function fetchBlogs(): Promise<BlogPost[]> {
+  try {
+    const res = await fetch(`${getApiBase()}/blogs/`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return Array.isArray(data) ? data : data.results || [];
+    }
+  } catch {}
+  return [];
+}
+
+export async function submitContact(data: {
+  name: string;
+  email: string;
+  phone?: string;
+  subject?: string;
+  message: string;
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await fetch(`${getApiBase()}/contact/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) {
+      return { success: true, message: json.message || 'Enquiry sent successfully!' };
+    }
+    return { success: false, message: extractApiError(json, 'Could not send enquiry.') };
+  } catch {
+    return { success: false, message: 'Network error sending enquiry.' };
+  }
+}
+
+export async function subscribeNewsletter(email: string): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await fetch(`${getApiBase()}/newsletter/subscribe/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) {
+      return { success: true, message: json.message || 'Subscribed!' };
+    }
+    return { success: false, message: extractApiError(json, 'Could not subscribe.') };
+  } catch {
+    return { success: false, message: 'Network error subscribing.' };
+  }
+}
+
+// 12. AI Chat Assistant
 export async function sendAiChatMessage(message: string): Promise<string> {
   try {
-    const res = await fetch(`${API_BASE}/ai-chat/`, {
+    const res = await fetch(`${getApiBase()}/ai-chat/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message })
@@ -277,7 +495,7 @@ export async function sendAiChatMessage(message: string): Promise<string> {
       const data = await res.json();
       return data.reply || data.response || 'I am your Copenhagen guide! How can I assist with your trip?';
     }
-  } catch (err) {
+  } catch {
     console.warn('[API] AI Chat offline fallback');
   }
 

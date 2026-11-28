@@ -130,7 +130,7 @@ export default function MobileBikesPage() {
                 {bike.addons && bike.addons.length > 0 && (
                   <div className="text-[10px] text-slate-500 pt-0.5 flex items-center space-x-1">
                     <span className="font-semibold text-slate-700">Available add-ons:</span>
-                    <span>{bike.addons.map((a) => `${a.addon?.title || 'Addon'} (€${a.price})`).join(', ')}</span>
+                    <span>{bike.addons.map((a) => `${a.addon?.title || 'Addon'} (USD ${a.price})`).join(', ')}</span>
                   </div>
                 )}
 
@@ -138,8 +138,8 @@ export default function MobileBikesPage() {
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                   <div>
                     <div className="flex items-baseline space-x-1">
-                      <span className="text-xl font-black text-slate-900">€{price}</span>
-                      <span className="text-xs text-slate-500">/ day</span>
+                      <span className="text-xl font-black text-slate-900">USD {price}</span>
+                      <span className="text-xs text-slate-500">/ 24 hours</span>
                     </div>
                   </div>
 
