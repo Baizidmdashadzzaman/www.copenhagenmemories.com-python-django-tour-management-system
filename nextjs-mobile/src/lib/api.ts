@@ -37,28 +37,109 @@ export function resolveImageUrl(url?: string | null): string {
   return `/media/${trimmed}`;
 }
 
-function getFromCache<T>(key: string): T | null {
+interface CacheEntry<T> {
+  data: T;
+  hash: string;
+  timestamp: number;
+}
+
+const memoryCache = new Map<string, CacheEntry<any>>();
+const inFlightRequests = new Map<string, Promise<any>>();
+const REVALIDATE_COOLDOWN_MS = 10_000; // Skip redundant network calls within 10s tab switches
+
+function fastHash(str: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+function getCachedEntry<T>(key: string): CacheEntry<T> | null {
+  const mem = memoryCache.get(key);
+  if (mem) return mem as CacheEntry<T>;
   if (typeof window === 'undefined') return null;
   try {
-    const item = localStorage.getItem(`cph_offline_${key}`);
-    if (!item) return null;
-    const { data } = JSON.parse(item);
-    return data as T;
+    const raw = localStorage.getItem(`cph_offline_${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.data === undefined) return null;
+    const entry: CacheEntry<T> = {
+      data: parsed.data,
+      hash: parsed.hash || fastHash(JSON.stringify(parsed.data)),
+      timestamp: parsed.timestamp || 0
+    };
+    memoryCache.set(key, entry);
+    return entry;
   } catch {
     return null;
   }
 }
 
-function saveToCache<T>(key: string, data: T): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(
-      `cph_offline_${key}`,
-      JSON.stringify({ data, timestamp: Date.now() })
-    );
-  } catch (err) {
-    console.warn('[Cache] Storage quota or error:', err);
+function saveToCache<T>(key: string, data: T, precomputedHash?: string): CacheEntry<T> {
+  const hash = precomputedHash || fastHash(JSON.stringify(data));
+  const entry: CacheEntry<T> = { data, hash, timestamp: Date.now() };
+  memoryCache.set(key, entry);
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(`cph_offline_${key}`, JSON.stringify(entry));
+    } catch (err) {
+      console.warn('[Cache] Storage quota or error:', err);
+    }
   }
+  return entry;
+}
+
+async function fetchWithSmartCache<T>(
+  cacheKey: string,
+  fetcher: () => Promise<T | null>,
+  fallback: T,
+  onUpdate?: (fresh: T) => void
+): Promise<T> {
+  const cached = getCachedEntry<T>(cacheKey);
+
+  const revalidate = async (): Promise<T | null> => {
+    const existing = inFlightRequests.get(cacheKey);
+    if (existing) return existing;
+
+    const req = (async () => {
+      try {
+        const fresh = await fetcher();
+        if (fresh === null || fresh === undefined) return null;
+        const freshHash = fastHash(JSON.stringify(fresh));
+        const latest = getCachedEntry<T>(cacheKey);
+        if (!latest || latest.hash !== freshHash) {
+          saveToCache(cacheKey, fresh, freshHash);
+          if (latest && onUpdate) {
+            onUpdate(fresh);
+          }
+        } else {
+          // Data unchanged: only refresh timestamp in memory so we avoid redundant fetches
+          latest.timestamp = Date.now();
+        }
+        return fresh;
+      } catch {
+        return null;
+      } finally {
+        inFlightRequests.delete(cacheKey);
+      }
+    })();
+
+    inFlightRequests.set(cacheKey, req);
+    return req;
+  };
+
+  if (cached) {
+    // Return cached immediately; only revalidate in background if cooldown elapsed
+    if (Date.now() - cached.timestamp > REVALIDATE_COOLDOWN_MS) {
+      void revalidate();
+    }
+    return cached.data;
+  }
+
+  const fresh = await revalidate();
+  return fresh !== null ? fresh : fallback;
 }
 
 function extractApiError(errData: any, fallback: string): string {
@@ -76,96 +157,102 @@ function extractApiError(errData: any, fallback: string): string {
   return fallback;
 }
 
-// 1. Fetch Real Home Page Aggregator
-export async function fetchHomePageData(): Promise<HomePageData> {
-  const cached = getFromCache<HomePageData>('home_page');
-
-  try {
-    const res = await fetch(`${getApiBase()}/home/`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (res.ok) {
-      const data: HomePageData = await res.json();
-      saveToCache('home_page', data);
-      return data;
-    }
-  } catch {
-    console.warn('[API] Django server unreachable, using cached home data or fallback.');
-  }
-
-  return cached || MOCK_HOME_DATA;
+// 1. Fetch Real Home Page Aggregator (Instant Cache + Change-Only Revalidation)
+export function getCachedHomePageData(): HomePageData | null {
+  return getCachedEntry<HomePageData>('home_page')?.data || null;
 }
 
-// 2. Fetch Real Tours List
-export async function fetchTours(categorySlug?: string, searchQuery?: string, cityId?: string): Promise<Tour[]> {
+export async function fetchHomePageData(onUpdate?: (fresh: HomePageData) => void): Promise<HomePageData> {
+  return fetchWithSmartCache<HomePageData>(
+    'home_page',
+    async () => {
+      const res = await fetch(`${getApiBase()}/home/`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      return res.ok ? await res.json() : null;
+    },
+    MOCK_HOME_DATA,
+    onUpdate
+  );
+}
+
+// 2. Fetch Real Tours List (Instant Cache + Change-Only Revalidation)
+export function getCachedTours(categorySlug?: string, searchQuery?: string, cityId?: string): Tour[] | null {
   const cacheKey = `tours_${categorySlug || 'all'}_${searchQuery || ''}_${cityId || ''}`;
-  const cached = getFromCache<Tour[]>(cacheKey);
+  return getCachedEntry<Tour[]>(cacheKey)?.data || null;
+}
 
-  try {
-    const query = new URLSearchParams();
-    if (categorySlug && categorySlug !== 'all') query.set('category', categorySlug);
-    if (searchQuery) query.set('search', searchQuery);
-    if (cityId) query.set('city', cityId);
+export async function fetchTours(
+  categorySlug?: string,
+  searchQuery?: string,
+  cityId?: string,
+  onUpdate?: (fresh: Tour[]) => void
+): Promise<Tour[]> {
+  const cacheKey = `tours_${categorySlug || 'all'}_${searchQuery || ''}_${cityId || ''}`;
 
-    const res = await fetch(`${getApiBase()}/tours/?${query.toString()}`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const tours: Tour[] = Array.isArray(data) ? data : data.results || [];
-      saveToCache(cacheKey, tours);
-      return tours;
-    }
-  } catch {
-    console.warn('[API] fetchTours error, using cache/fallback');
-  }
-
-  if (cached && cached.length > 0) return cached;
-
-  let tours = MOCK_TOURS;
+  let fallback = MOCK_TOURS;
   if (categorySlug && categorySlug !== 'all') {
-    tours = tours.filter((t) => t.category?.slug === categorySlug);
+    fallback = fallback.filter((t) => t.category?.slug === categorySlug);
   }
   if (cityId) {
-    tours = tours.filter((t) => String(t.city?.id) === String(cityId));
+    fallback = fallback.filter((t) => String(t.city?.id) === String(cityId));
   }
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
-    tours = tours.filter(
+    fallback = fallback.filter(
       (t) =>
         t.title.toLowerCase().includes(q) ||
         (t.short_description && t.short_description.toLowerCase().includes(q))
     );
   }
-  return tours;
+
+  return fetchWithSmartCache<Tour[]>(
+    cacheKey,
+    async () => {
+      const query = new URLSearchParams();
+      if (categorySlug && categorySlug !== 'all') query.set('category', categorySlug);
+      if (searchQuery) query.set('search', searchQuery);
+      if (cityId) query.set('city', cityId);
+
+      const res = await fetch(`${getApiBase()}/tours/?${query.toString()}`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return Array.isArray(data) ? data : data.results || [];
+    },
+    fallback,
+    onUpdate
+  );
 }
 
-// 3. Fetch Real Tour Detail by ID or Slug
-export async function fetchTourDetail(tourIdOrSlug: string | number): Promise<Tour | null> {
+// 3. Fetch Real Tour Detail by ID or Slug (Instant Cache + Change-Only Revalidation)
+export function getCachedTourDetail(tourIdOrSlug: string | number): Tour | null {
+  return getCachedEntry<Tour>(`tour_${tourIdOrSlug}`)?.data || null;
+}
+
+export async function fetchTourDetail(
+  tourIdOrSlug: string | number,
+  onUpdate?: (fresh: Tour) => void
+): Promise<Tour | null> {
   const cacheKey = `tour_${tourIdOrSlug}`;
-  const cached = getFromCache<Tour>(cacheKey);
-
-  try {
-    const res = await fetch(`${getApiBase()}/tours/${tourIdOrSlug}/`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (res.ok) {
-      const data: Tour = await res.json();
-      saveToCache(cacheKey, data);
-      return data;
-    }
-  } catch {
-    console.warn('[API] fetchTourDetail error, using cache/fallback');
-  }
-
-  if (cached) return cached;
-
   const id = typeof tourIdOrSlug === 'number' ? tourIdOrSlug : parseInt(String(tourIdOrSlug).split('-').pop() || '0');
-  const found = MOCK_TOURS.find((t) => t.id === id || t.slug === tourIdOrSlug || t.slug_id === tourIdOrSlug);
-  return found || MOCK_TOURS[0];
+  const fallback = MOCK_TOURS.find((t) => t.id === id || t.slug === tourIdOrSlug || t.slug_id === tourIdOrSlug) || MOCK_TOURS[0];
+
+  return fetchWithSmartCache<Tour>(
+    cacheKey,
+    async () => {
+      const res = await fetch(`${getApiBase()}/tours/${tourIdOrSlug}/`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      return res.ok ? await res.json() : null;
+    },
+    fallback,
+    onUpdate
+  );
 }
 
 // 4. Validate Coupon
@@ -204,7 +291,9 @@ export async function submitTourBooking(bookingData: {
     participant_type: string;
     first_name?: string;
     last_name?: string;
-    age?: number;
+    age?: number | null;
+    email?: string;
+    phone?: string;
     special_requirements?: string;
   }>;
 }): Promise<{ success: boolean; bookingNumber?: string; paymentUrl?: string | null; booking?: any; message: string }> {
@@ -242,28 +331,26 @@ export async function submitTourBooking(bookingData: {
   }
 }
 
-// 6. Fetch Real Bikes List
-export async function fetchBikes(): Promise<Bike[]> {
-  const cached = getFromCache<Bike[]>('bikes_list');
+// 6. Fetch Real Bikes List (Instant Cache + Change-Only Revalidation)
+export function getCachedBikes(): Bike[] | null {
+  return getCachedEntry<Bike[]>('bikes_list')?.data || null;
+}
 
-  try {
-    const res = await fetch(`${getApiBase()}/bikes/`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (res.ok) {
+export async function fetchBikes(onUpdate?: (fresh: Bike[]) => void): Promise<Bike[]> {
+  return fetchWithSmartCache<Bike[]>(
+    'bikes_list',
+    async () => {
+      const res = await fetch(`${getApiBase()}/bikes/`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) return null;
       const data = await res.json();
-      const bikes: Bike[] = Array.isArray(data) ? data : data.results || [];
-      if (bikes.length > 0) {
-        saveToCache('bikes_list', bikes);
-        return bikes;
-      }
-    }
-  } catch {
-    console.warn('[API] fetchBikes error, using fallback');
-  }
-
-  return cached || MOCK_BIKES;
+      return Array.isArray(data) ? data : data.results || [];
+    },
+    MOCK_BIKES,
+    onUpdate
+  );
 }
 
 // 7. Fetch Real Bike Detail
@@ -329,28 +416,26 @@ export async function submitBikeBooking(data: {
   }
 }
 
-// 9. Fetch Real Souvenirs List & Detail & Pickup Locations
-export async function fetchSouvenirs(): Promise<Souvenir[]> {
-  const cached = getFromCache<Souvenir[]>('souvenirs_list');
+// 9. Fetch Real Souvenirs List & Detail & Pickup Locations (Instant Cache + Change-Only Revalidation)
+export function getCachedSouvenirs(): Souvenir[] | null {
+  return getCachedEntry<Souvenir[]>('souvenirs_list')?.data || null;
+}
 
-  try {
-    const res = await fetch(`${getApiBase()}/souvenirs/`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (res.ok) {
+export async function fetchSouvenirs(onUpdate?: (fresh: Souvenir[]) => void): Promise<Souvenir[]> {
+  return fetchWithSmartCache<Souvenir[]>(
+    'souvenirs_list',
+    async () => {
+      const res = await fetch(`${getApiBase()}/souvenirs/`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) return null;
       const data = await res.json();
-      const souvenirs: Souvenir[] = Array.isArray(data) ? data : data.results || [];
-      if (souvenirs.length > 0) {
-        saveToCache('souvenirs_list', souvenirs);
-        return souvenirs;
-      }
-    }
-  } catch {
-    console.warn('[API] fetchSouvenirs error, using fallback');
-  }
-
-  return cached || MOCK_SOUVENIRS;
+      return Array.isArray(data) ? data : data.results || [];
+    },
+    MOCK_SOUVENIRS,
+    onUpdate
+  );
 }
 
 export async function fetchSouvenirDetail(idOrSlug: string | number): Promise<Souvenir | null> {

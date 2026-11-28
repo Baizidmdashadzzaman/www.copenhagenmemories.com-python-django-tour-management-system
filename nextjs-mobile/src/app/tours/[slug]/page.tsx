@@ -22,7 +22,7 @@ import {
   Send
 } from 'lucide-react';
 import { Tour } from '@/types';
-import { fetchTourDetail, resolveImageUrl, submitContact } from '@/lib/api';
+import { fetchTourDetail, getCachedTourDetail, resolveImageUrl, submitContact } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import BookingBottomSheet from '@/components/modals/BookingBottomSheet';
 
@@ -53,7 +53,15 @@ export default function MobileTourDetailPage() {
   const { wishlistIds, toggleWishlist } = useAuth();
 
   useEffect(() => {
-    fetchTourDetail(slug)
+    const cached = getCachedTourDetail(slug);
+    if (cached) {
+      setTour(cached);
+      setLoading(false);
+    }
+
+    fetchTourDetail(slug, (fresh) => {
+      setTour(fresh);
+    })
       .then((data) => {
         setTour(data);
         setLoading(false);
@@ -511,7 +519,8 @@ export default function MobileTourDetailPage() {
       </div>
 
       {/* Sticky Bottom Booking Bar */}
-      <div className="fixed bottom-14 left-0 right-0 z-30 max-w-md mx-auto bg-white/95 backdrop-blur-lg border-t border-slate-200 px-4 py-2.5 flex items-center justify-between shadow-mobile-tab">
+      <div className="fixed bottom-[82px] left-0 right-0 z-30 max-w-md mx-auto px-3">
+        <div className="bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-2xl px-4 py-2.5 flex items-center justify-between shadow-mobile-tab">
         <div>
           <span className="text-[10px] text-slate-400 uppercase font-semibold block">Starts From</span>
           <div className="flex items-baseline space-x-1.5">
@@ -527,11 +536,12 @@ export default function MobileTourDetailPage() {
 
         <button
           onClick={() => setIsBookingOpen(true)}
-          className="bg-brand hover:bg-brand-600 text-white font-bold px-5 py-3 rounded-2xl shadow-md text-xs active:scale-95 transition flex items-center space-x-2"
+          className="bg-brand hover:bg-brand-600 text-white font-bold px-5 py-3 rounded-2xl shadow-brand-glow text-xs active:scale-95 transition flex items-center space-x-2"
         >
           <Zap className="w-4 h-4" />
           <span>Book Your Tour</span>
         </button>
+        </div>
       </div>
 
       {/* Instant Booking Bottom Sheet Modal */}

@@ -97,7 +97,7 @@ export default function MobileHeroSlider({ sliders }: MobileHeroSliderProps) {
           <img
             src={resolveImageUrl(s.image)}
             alt={s.title || 'Copenhagen Experience'}
-            className="w-full h-full object-cover"
+            className={`w-full h-full object-cover ${idx === currentIndex ? 'animate-ken-burns' : ''}`}
           />
         </div>
       ))}

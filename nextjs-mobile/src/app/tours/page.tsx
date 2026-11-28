@@ -14,7 +14,7 @@ import {
   X
 } from 'lucide-react';
 import { Tour, Category } from '@/types';
-import { fetchTours, fetchHomePageData, resolveImageUrl } from '@/lib/api';
+import { fetchTours, fetchHomePageData, getCachedTours, getCachedHomePageData, resolveImageUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import BookingBottomSheet from '@/components/modals/BookingBottomSheet';
 import { TourCardSkeleton } from '@/components/YouTubeSkeleton';
@@ -36,16 +36,29 @@ function ToursContent() {
   const { wishlistIds, toggleWishlist } = useAuth();
 
   useEffect(() => {
-    fetchHomePageData().then((res) => {
-      if (res && res.categories) {
-        setCategories(res.categories);
-      }
+    const cachedHome = getCachedHomePageData();
+    if (cachedHome?.categories) {
+      setCategories(cachedHome.categories);
+    }
+    fetchHomePageData((fresh) => {
+      if (fresh.categories) setCategories(fresh.categories);
+    }).then((res) => {
+      if (res?.categories) setCategories(res.categories);
     }).catch(() => {});
   }, []);
 
   useEffect(() => {
-    setLoading(true);
-    fetchTours(selectedCategory, searchQuery, cityFilter)
+    const cached = getCachedTours(selectedCategory, searchQuery, cityFilter);
+    if (cached) {
+      setTours(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    fetchTours(selectedCategory, searchQuery, cityFilter, (fresh) => {
+      setTours(fresh);
+    })
       .then((res) => {
         setTours(res);
         setLoading(false);

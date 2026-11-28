@@ -2,5 +2,7 @@
   "/page": "app/page.js",
   "/bikes/page": "app/bikes/page.js",
   "/tours/page": "app/tours/page.js",
-  "/souvenirs/page": "app/souvenirs/page.js"
+  "/tours/[slug]/page": "app/tours/[slug]/page.js",
+  "/souvenirs/page": "app/souvenirs/page.js",
+  "/account/page": "app/account/page.js"
 }

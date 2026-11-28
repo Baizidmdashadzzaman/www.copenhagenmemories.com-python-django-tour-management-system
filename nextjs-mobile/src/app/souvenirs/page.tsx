@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ShoppingBag, Check, Store, Truck, Sparkles } from 'lucide-react';
 import { Souvenir } from '@/types';
-import { fetchSouvenirs, resolveImageUrl } from '@/lib/api';
+import { fetchSouvenirs, getCachedSouvenirs, resolveImageUrl } from '@/lib/api';
 import { useCart } from '@/lib/cart-context';
 import { GridProductSkeleton } from '@/components/YouTubeSkeleton';
 
@@ -15,7 +15,15 @@ export default function MobileSouvenirsPage() {
   const { addItem } = useCart();
 
   useEffect(() => {
-    fetchSouvenirs()
+    const cached = getCachedSouvenirs();
+    if (cached) {
+      setSouvenirs(cached);
+      setLoading(false);
+    }
+
+    fetchSouvenirs((fresh) => {
+      setSouvenirs(fresh);
+    })
       .then((res) => {
         setSouvenirs(res);
         setLoading(false);

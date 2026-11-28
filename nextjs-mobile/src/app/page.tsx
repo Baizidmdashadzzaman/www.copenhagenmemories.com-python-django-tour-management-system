@@ -16,7 +16,7 @@ import {
   Users
 } from 'lucide-react';
 import { HomePageData, Tour } from '@/types';
-import { fetchHomePageData, resolveImageUrl } from '@/lib/api';
+import { fetchHomePageData, getCachedHomePageData, resolveImageUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useCart } from '@/lib/cart-context';
 import { FullHomePageSkeleton } from '@/components/YouTubeSkeleton';
@@ -41,7 +41,15 @@ export default function MobileHomePage() {
   const { addItem } = useCart();
 
   useEffect(() => {
-    fetchHomePageData()
+    const cached = getCachedHomePageData();
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+    }
+
+    fetchHomePageData((fresh) => {
+      setData(fresh);
+    })
       .then((res) => {
         setData(res);
         setLoading(false);
@@ -148,7 +156,7 @@ export default function MobileHomePage() {
         </div>
 
         <div className="space-y-3.5">
-          {filteredTours.map((tour) => {
+          {filteredTours.map((tour, idx) => {
             const isFav = wishlistIds.includes(tour.id);
             const price = typeof tour.base_price === 'number' ? tour.base_price : parseFloat(tour.base_price || '0');
             const currency = tour.currency || 'USD';
@@ -159,7 +167,8 @@ export default function MobileHomePage() {
             return (
               <div
                 key={tour.id}
-                className="bg-white rounded-3xl p-3 border border-slate-100 shadow-card-soft transition duration-150 active:scale-[0.99] flex flex-col space-y-3"
+                style={{ animationDelay: `${Math.min(idx, 5) * 60}ms` }}
+                className="bg-white rounded-3xl p-3 border border-slate-100 shadow-card-soft tour-card-press animate-card-enter flex flex-col space-y-3"
               >
                 {/* Tour Image */}
                 <Link href={`/tours/${tour.slug_id || tour.id}`} className="relative rounded-2xl overflow-hidden h-44 bg-slate-100 block">

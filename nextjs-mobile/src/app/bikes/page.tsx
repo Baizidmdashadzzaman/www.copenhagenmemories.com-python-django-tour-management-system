@@ -11,7 +11,7 @@ import {
   Gauge
 } from 'lucide-react';
 import { Bike } from '@/types';
-import { fetchBikes, resolveImageUrl } from '@/lib/api';
+import { fetchBikes, getCachedBikes, resolveImageUrl } from '@/lib/api';
 import BikeBookingSheet from '@/components/modals/BikeBookingSheet';
 import { BikeCardSkeleton } from '@/components/YouTubeSkeleton';
 
@@ -21,7 +21,15 @@ export default function MobileBikesPage() {
   const [selectedBike, setSelectedBike] = useState<Bike | null>(null);
 
   useEffect(() => {
-    fetchBikes()
+    const cached = getCachedBikes();
+    if (cached) {
+      setBikes(cached);
+      setLoading(false);
+    }
+
+    fetchBikes((fresh) => {
+      setBikes(fresh);
+    })
       .then((res) => {
         setBikes(res);
         setLoading(false);

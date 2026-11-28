@@ -1,9 +1,24 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Calendar, Clock, Users, Tag, CheckCircle2, ShieldCheck, User, Mail, Phone, ExternalLink } from 'lucide-react';
-import { Tour } from '@/types';
-import { submitTourBooking, validateCoupon } from '@/lib/api';
+import {
+  X,
+  Calendar,
+  Clock,
+  Users,
+  Tag,
+  CheckCircle2,
+  ShieldCheck,
+  User,
+  Mail,
+  Phone,
+  MapPin,
+  Plus,
+  Trash2,
+  ExternalLink
+} from 'lucide-react';
+import { Tour, TourPricingOption } from '@/types';
+import { fetchTourDetail, submitTourBooking, validateCoupon } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
 interface BookingBottomSheetProps {
@@ -12,8 +27,55 @@ interface BookingBottomSheetProps {
   onClose: () => void;
 }
 
+interface ParticipantItem {
+  participant_type: string;
+  first_name: string;
+  last_name: string;
+  age: string;
+  email: string;
+  phone: string;
+  special_requirements: string;
+}
+
+const COUNTRY_CODES = [
+  { code: '45', label: 'Denmark +45' },
+  { code: '1', label: 'United States / Canada +1' },
+  { code: '44', label: 'United Kingdom +44' },
+  { code: '49', label: 'Germany +49' },
+  { code: '46', label: 'Sweden +46' },
+  { code: '47', label: 'Norway +47' },
+  { code: '33', label: 'France +33' },
+  { code: '34', label: 'Spain +34' },
+  { code: '39', label: 'Italy +39' },
+  { code: '31', label: 'Netherlands +31' },
+  { code: '61', label: 'Australia +61' },
+  { code: '880', label: 'Bangladesh +880' },
+  { code: '91', label: 'India +91' }
+];
+
+function getUniquePricingTypes(pricingOptions?: TourPricingOption[]): Array<{ type: string; label: string; price: number }> {
+  if (!pricingOptions || pricingOptions.length === 0) {
+    return [];
+  }
+  const seen = new Map<string, { type: string; label: string; price: number }>();
+  pricingOptions.forEach((p) => {
+    const t = p.participant_type;
+    if (!seen.has(t)) {
+      seen.set(t, {
+        type: t,
+        label: t.charAt(0).toUpperCase() + t.slice(1),
+        price: parseFloat(p.price || '0')
+      });
+    }
+  });
+  return Array.from(seen.values());
+}
+
 export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBottomSheetProps) {
   const { user } = useAuth();
+
+  const [fullTour, setFullTour] = useState<Tour | null>(tour);
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   const [selectedDate, setSelectedDate] = useState(() => {
     const today = new Date();
@@ -21,16 +83,18 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
     return today.toISOString().split('T')[0];
   });
   const [selectedTime, setSelectedTime] = useState('');
-  const [adults, setAdults] = useState(2);
-  const [children, setChildren] = useState(0);
+  const [participants, setParticipants] = useState<ParticipantItem[]>([]);
 
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
+  const [countryCode, setCountryCode] = useState('45');
   const [contactPhone, setContactPhone] = useState('');
   const [specialReq, setSpecialReq] = useState('');
+  const [pickupLocation, setPickupLocation] = useState('');
 
   const [couponCode, setCouponCode] = useState('');
-  const [discountAmount, setDiscountAmount] = useState(0);
+  const [discountType, setDiscountType] = useState<string>('');
+  const [discountValue, setDiscountValue] = useState<number>(0);
   const [couponError, setCouponError] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
 
@@ -38,6 +102,25 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
   const [submitError, setSubmitError] = useState('');
   const [bookingResult, setBookingResult] = useState<{ number: string; paymentUrl?: string | null } | null>(null);
 
+  // Fetch full tour details (pricing_options, time_slots, min/max participants) if opened from list/home card
+  useEffect(() => {
+    if (!isOpen || !tour) return;
+    setFullTour(tour);
+    setSubmitError('');
+    setBookingResult(null);
+
+    if (tour.pricing_options === undefined || tour.time_slots === undefined) {
+      setLoadingDetail(true);
+      fetchTourDetail(tour.slug_id || tour.id)
+        .then((detail) => {
+          if (detail) setFullTour(detail);
+          setLoadingDetail(false);
+        })
+        .catch(() => setLoadingDetail(false));
+    }
+  }, [isOpen, tour?.id]);
+
+  // Pre-fill user info when logged in
   useEffect(() => {
     if (user) {
       const full = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || '';
@@ -47,46 +130,117 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
     }
   }, [user]);
 
+  // Initialize time slot & min_participants list whenever fullTour updates
   useEffect(() => {
-    if (tour) {
-      const slots = tour.time_slots && tour.time_slots.length > 0
-        ? tour.time_slots.map((s) => s.name)
-        : ['10:00 AM', '01:30 PM', '04:00 PM'];
-      setSelectedTime(slots[0]);
-      setSubmitError('');
-    }
-  }, [tour]);
+    if (!fullTour) return;
+    const slots = fullTour.time_slots && fullTour.time_slots.length > 0
+      ? fullTour.time_slots.map((s) => s.name)
+      : [];
+    setSelectedTime(slots[0] || '');
+
+    const minP = Math.max(1, fullTour.min_participants || 1);
+    const pricingTypes = getUniquePricingTypes(fullTour.pricing_options);
+    const defaultType = pricingTypes.length > 0 ? pricingTypes[0].type : 'adult';
+
+    setParticipants((prev) => {
+      if (prev.length >= minP) return prev;
+      const next: ParticipantItem[] = [...prev];
+      while (next.length < minP) {
+        next.push({
+          participant_type: defaultType,
+          first_name: '',
+          last_name: '',
+          age: '',
+          email: '',
+          phone: '',
+          special_requirements: ''
+        });
+      }
+      return next;
+    });
+  }, [fullTour?.id, fullTour?.min_participants, fullTour?.pricing_options?.length, fullTour?.time_slots?.length]);
 
   if (!isOpen || !tour) return null;
 
-  const currency = tour.currency || 'USD';
-  const adultOption = tour.pricing_options?.find((p) => p.participant_type === 'adult');
-  const childOption = tour.pricing_options?.find((p) => p.participant_type === 'child');
+  const activeTour = fullTour || tour;
+  const currency = activeTour.currency || 'USD';
+  const basePrice = typeof activeTour.base_price === 'number'
+    ? activeTour.base_price
+    : parseFloat((activeTour.base_price as any) || '0');
 
-  const adultPrice = adultOption
-    ? parseFloat(adultOption.price)
-    : (typeof tour.base_price === 'number' ? tour.base_price : parseFloat((tour.base_price as any) || '49'));
-  const childPrice = childOption
-    ? parseFloat(childOption.price)
-    : Math.round(adultPrice * 0.6);
+  const minParticipants = Math.max(1, activeTour.min_participants || 1);
+  const maxParticipants = activeTour.max_participants || 50;
 
-  const rawTotal = adults * adultPrice + children * childPrice;
-  const finalTotal = Math.max(0, rawTotal - discountAmount);
+  // Match tour_detail.html generateParticipantTypeOptions():
+  // If pricing_options is empty, ONLY 'adult' exists (no child option!)
+  const pricingTypes = getUniquePricingTypes(activeTour.pricing_options);
+  const availableTypes = pricingTypes.length > 0
+    ? pricingTypes
+    : [{ type: 'adult', label: 'Adult', price: basePrice }];
 
-  const timeSlots = tour.time_slots && tour.time_slots.length > 0
-    ? tour.time_slots.map((s) => s.name)
-    : ['10:00 AM', '01:30 PM', '04:00 PM'];
+  const getParticipantPrice = (type: string): number => {
+    const found = availableTypes.find((t) => t.type === type);
+    return found ? found.price : basePrice;
+  };
+
+  const timeSlots = activeTour.time_slots && activeTour.time_slots.length > 0
+    ? activeTour.time_slots.map((s) => s.name)
+    : [];
+
+  const subtotal = participants.reduce((sum, p) => sum + getParticipantPrice(p.participant_type), 0);
+  let discountAmount = 0;
+  if (couponApplied && discountValue > 0) {
+    if (discountType === 'percentage') {
+      discountAmount = subtotal * (discountValue / 100);
+    } else {
+      discountAmount = Math.min(discountValue, subtotal);
+    }
+  }
+  const finalTotal = Math.max(0, subtotal - discountAmount);
+
+  const handleAddParticipant = () => {
+    if (participants.length >= maxParticipants) return;
+    setParticipants((prev) => [
+      ...prev,
+      {
+        participant_type: availableTypes[0].type,
+        first_name: '',
+        last_name: '',
+        age: '',
+        email: '',
+        phone: '',
+        special_requirements: ''
+      }
+    ]);
+  };
+
+  const handleRemoveParticipant = (index: number) => {
+    if (participants.length <= minParticipants) return;
+    setParticipants((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const updateParticipant = (index: number, field: keyof ParticipantItem, value: string) => {
+    setParticipants((prev) => prev.map((p, i) => (i === index ? { ...p, [field]: value } : p)));
+  };
 
   const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) return;
+    if (!couponCode.trim()) {
+      setCouponApplied(false);
+      setDiscountValue(0);
+      setDiscountType('');
+      setCouponError('Please enter a coupon code.');
+      return;
+    }
     setCouponError('');
-    const res = await validateCoupon(couponCode.trim(), rawTotal);
+    const res = await validateCoupon(couponCode.trim(), subtotal);
     if (res.valid) {
-      setDiscountAmount(res.calculated_discount || 0);
+      setDiscountType(res.discount_type || 'percentage');
+      setDiscountValue(res.discount_value || 0);
       setCouponApplied(true);
       setCouponError('');
     } else {
-      setDiscountAmount(0);
+      setDiscountType('');
+      setDiscountValue(0);
       setCouponApplied(false);
       setCouponError(res.message || 'Invalid or expired coupon code.');
     }
@@ -94,49 +248,50 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
 
   const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactEmail.trim()) {
-      setSubmitError('Please enter your full name and email address.');
+
+    if (participants.length < minParticipants) {
+      setSubmitError(`This tour requires at least ${minParticipants} participant(s).`);
       return;
     }
-    if (adults + children < 1) {
-      setSubmitError('Please select at least 1 participant.');
+    if (participants.length > maxParticipants) {
+      setSubmitError(`This tour allows a maximum of ${maxParticipants} participant(s).`);
+      return;
+    }
+    for (let i = 0; i < participants.length; i++) {
+      if (!participants[i].first_name.trim() || !participants[i].last_name.trim()) {
+        setSubmitError(`Please fill in First Name and Last Name for Participant #${i + 1}.`);
+        return;
+      }
+    }
+    if (!contactName.trim() || !contactEmail.trim()) {
+      setSubmitError('Please enter your contact Full Name and Email Address.');
       return;
     }
 
     setSubmitError('');
     setIsSubmitting(true);
 
-    const participants: Array<{ participant_type: string; first_name?: string; last_name?: string }> = [];
-    const nameParts = contactName.trim().split(' ');
-    const firstName = nameParts[0] || 'Guest';
-    const lastName = nameParts.slice(1).join(' ') || '';
-
-    for (let i = 0; i < adults; i++) {
-      participants.push({
-        participant_type: 'adult',
-        first_name: i === 0 ? firstName : `Adult ${i + 1}`,
-        last_name: i === 0 ? lastName : ''
-      });
-    }
-    for (let i = 0; i < children; i++) {
-      participants.push({
-        participant_type: 'child',
-        first_name: `Child ${i + 1}`,
-        last_name: ''
-      });
-    }
-
     const res = await submitTourBooking({
-      tour_id: tour.id,
+      tour_id: activeTour.id,
       tour_date: selectedDate,
       tour_time: selectedTime,
       tour_time_slot: selectedTime,
       contact_name: contactName.trim(),
       contact_email: contactEmail.trim(),
       contact_phone: contactPhone.trim(),
+      country: countryCode,
       special_requirements: specialReq.trim(),
+      pickup_location: pickupLocation.trim(),
       coupon_code: couponApplied ? couponCode.trim() : '',
-      participants
+      participants: participants.map((p) => ({
+        participant_type: p.participant_type,
+        first_name: p.first_name.trim(),
+        last_name: p.last_name.trim(),
+        age: p.age ? parseInt(p.age, 10) : null,
+        email: p.email.trim(),
+        phone: p.phone.trim(),
+        special_requirements: p.special_requirements.trim()
+      }))
     });
 
     setIsSubmitting(false);
@@ -162,13 +317,13 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
             </div>
             <h3 className="text-xl font-bold text-slate-900">Booking Confirmed!</h3>
             <p className="text-xs text-slate-600 max-w-xs mx-auto">
-              Your guided experience for <strong>{tour.title}</strong> is reserved.
+              Your guided experience for <strong>{activeTour.title}</strong> is reserved.
             </p>
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center max-w-xs mx-auto">
               <span className="text-[11px] text-slate-500 uppercase font-semibold">Booking Number</span>
               <p className="text-xl font-black text-brand tracking-wider">{bookingResult.number}</p>
               <p className="text-[11px] text-slate-500 mt-1">
-                {selectedDate} at {selectedTime} • {adults + children} guests
+                {selectedDate}{selectedTime ? ` at ${selectedTime}` : ''} • {participants.length} participant{participants.length > 1 ? 's' : ''}
               </p>
             </div>
             {bookingResult.paymentUrl && (
@@ -198,8 +353,10 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div className="pr-4">
                 <span className="text-[11px] font-bold uppercase text-brand tracking-wider">Book Your Tour</span>
-                <h3 className="text-base font-bold text-slate-900 leading-snug line-clamp-1">{tour.title}</h3>
-                <span className="text-xs text-slate-500">{adultPrice} {currency} / adult</span>
+                <h3 className="text-base font-bold text-slate-900 leading-snug line-clamp-1">{activeTour.title}</h3>
+                <span className="text-xs text-slate-500">
+                  {currency} {basePrice.toFixed(0)} / person • Min {minParticipants}, Max {maxParticipants}
+                </span>
               </div>
               <button
                 type="button"
@@ -210,7 +367,13 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
               </button>
             </div>
 
-            {/* Date Selection */}
+            {loadingDetail && (
+              <div className="text-[11px] text-brand font-semibold bg-brand-50 px-3 py-2 rounded-xl">
+                Loading tour options & time slots...
+              </div>
+            )}
+
+            {/* Tour Date */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
                 <Calendar className="w-4 h-4 text-brand" />
@@ -226,92 +389,168 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
               />
             </div>
 
-            {/* Time Slot Selection */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                <Clock className="w-4 h-4 text-brand" />
-                <span>Select Time Slot</span>
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {timeSlots.map((slot) => (
-                  <button
-                    key={slot}
-                    type="button"
-                    onClick={() => setSelectedTime(slot)}
-                    className={`py-2 px-2 text-xs font-semibold rounded-xl border transition truncate ${
-                      selectedTime === slot
-                        ? 'border-brand bg-brand-50 text-brand shadow-xs'
-                        : 'border-slate-200 bg-white text-slate-700'
-                    }`}
-                  >
-                    {slot}
-                  </button>
-                ))}
+            {/* Time Slots (only shown if tour has time_slots, matching web) */}
+            {timeSlots.length > 0 && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
+                  <Clock className="w-4 h-4 text-brand" />
+                  <span>Select Time Slot</span>
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {timeSlots.map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => setSelectedTime(slot)}
+                      className={`py-2 px-2 text-xs font-semibold rounded-xl border transition truncate ${
+                        selectedTime === slot
+                          ? 'border-brand bg-brand-50 text-brand shadow-xs'
+                          : 'border-slate-200 bg-white text-slate-700'
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Participants Management (mirrors tour_detail.html) */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
+                    <Users className="w-4 h-4 text-brand" />
+                    <span>Participants ({participants.length}/{maxParticipants})</span>
+                  </label>
+                  <span className="text-[10px] text-slate-400">
+                    Min {minParticipants} • Max {maxParticipants} participants
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={participants.length >= maxParticipants}
+                  onClick={handleAddParticipant}
+                  className="bg-brand disabled:opacity-40 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl flex items-center space-x-1 active:scale-95 transition"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Participant</span>
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {participants.map((p, idx) => {
+                  const pPrice = getParticipantPrice(p.participant_type);
+                  return (
+                    <div key={idx} className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                      <div className="flex items-center justify-between border-b border-slate-200/70 pb-1.5">
+                        <span className="text-xs font-bold text-slate-900">Participant #{idx + 1}</span>
+                        <div className="flex items-center space-x-2">
+                          <span className="text-xs font-black text-brand">{currency} {pPrice.toFixed(2)}</span>
+                          {participants.length > minParticipants && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveParticipant(idx)}
+                              className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg"
+                              aria-label="Remove participant"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">Type *</label>
+                          <select
+                            value={p.participant_type}
+                            onChange={(e) => updateParticipant(idx, 'participant_type', e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                          >
+                            {availableTypes.map((opt) => (
+                              <option key={opt.type} value={opt.type}>
+                                {opt.label} ({currency} {opt.price.toFixed(0)})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">Age</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            placeholder="Age"
+                            value={p.age}
+                            onChange={(e) => updateParticipant(idx, 'age', e.target.value)}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          required
+                          placeholder="First Name *"
+                          value={p.first_name}
+                          onChange={(e) => updateParticipant(idx, 'first_name', e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Last Name *"
+                          value={p.last_name}
+                          onChange={(e) => updateParticipant(idx, 'last_name', e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Guests */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                <Users className="w-4 h-4 text-brand" />
-                <span>Participants</span>
-              </label>
-
-              <div className="bg-slate-50 rounded-2xl p-3 space-y-2.5 border border-slate-200/80">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">Adults</p>
-                    <p className="text-[10px] text-slate-500">{adultPrice} {currency} / person</p>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <button
-                      type="button"
-                      disabled={adults <= 1}
-                      onClick={() => setAdults((a) => Math.max(1, a - 1))}
-                      className="w-7 h-7 rounded-full border border-slate-300 bg-white flex items-center justify-center font-bold text-slate-700 disabled:opacity-30"
-                    >
-                      -
-                    </button>
-                    <span className="text-xs font-bold text-slate-900 w-4 text-center">{adults}</span>
-                    <button
-                      type="button"
-                      onClick={() => setAdults((a) => a + 1)}
-                      className="w-7 h-7 rounded-full border border-slate-300 bg-white flex items-center justify-center font-bold text-slate-700"
-                    >
-                      +
-                    </button>
-                  </div>
+            {/* Coupon Code */}
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-800 block">Coupon Code (Optional)</label>
+              <div className="flex space-x-2">
+                <div className="relative flex-1">
+                  <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    type="text"
+                    placeholder="Enter coupon code"
+                    value={couponCode}
+                    onChange={(e) => {
+                      setCouponCode(e.target.value);
+                      if (couponApplied) {
+                        setCouponApplied(false);
+                        setDiscountValue(0);
+                      }
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-brand"
+                  />
                 </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-slate-200/60">
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">Children</p>
-                    <p className="text-[10px] text-slate-500">{childPrice} {currency} / child</p>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <button
-                      type="button"
-                      disabled={children <= 0}
-                      onClick={() => setChildren((c) => Math.max(0, c - 1))}
-                      className="w-7 h-7 rounded-full border border-slate-300 bg-white flex items-center justify-center font-bold text-slate-700 disabled:opacity-30"
-                    >
-                      -
-                    </button>
-                    <span className="text-xs font-bold text-slate-900 w-4 text-center">{children}</span>
-                    <button
-                      type="button"
-                      onClick={() => setChildren((c) => c + 1)}
-                      className="w-7 h-7 rounded-full border border-slate-300 bg-white flex items-center justify-center font-bold text-slate-700"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleApplyCoupon}
+                  className="px-4 py-2 bg-slate-800 text-white font-semibold rounded-xl text-xs active:scale-95 transition"
+                >
+                  Apply
+                </button>
               </div>
+              {couponError && <p className="text-[11px] text-rose-600">{couponError}</p>}
+              {couponApplied && (
+                <p className="text-[11px] text-emerald-600 font-medium">
+                  Coupon applied! -{currency} {discountAmount.toFixed(2)}
+                </p>
+              )}
             </div>
 
-            {/* Contact Details (Required by Django BookingCreateSerializer) */}
-            <div className="space-y-2">
+            {/* Contact Information (mirrors tour_detail.html) */}
+            <div className="space-y-2 pt-2 border-t border-slate-100">
               <label className="text-xs font-bold text-slate-800 block">Contact Information</label>
               <div className="relative">
                 <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
@@ -335,48 +574,44 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs"
                 />
               </div>
+              <div className="grid grid-cols-5 gap-2">
+                <select
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs"
+                >
+                  {COUNTRY_CODES.map((c) => (
+                    <option key={c.label} value={c.code}>{c.label}</option>
+                  ))}
+                </select>
+                <div className="relative col-span-3">
+                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    type="tel"
+                    placeholder="Phone Number"
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
               <div className="relative">
-                <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
                 <input
-                  type="tel"
-                  placeholder="Phone Number (optional)"
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
+                  type="text"
+                  placeholder="Pickup Location (Optional)"
+                  value={pickupLocation}
+                  onChange={(e) => setPickupLocation(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs"
                 />
               </div>
               <input
                 type="text"
-                placeholder="Special requirements or notes (optional)"
+                placeholder="Special Requirements (Optional)"
                 value={specialReq}
                 onChange={(e) => setSpecialReq(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs"
               />
-            </div>
-
-            {/* Coupon Input */}
-            <div className="space-y-1">
-              <div className="flex space-x-2">
-                <div className="relative flex-1">
-                  <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-                  <input
-                    type="text"
-                    placeholder="Coupon code"
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-brand"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleApplyCoupon}
-                  className="px-4 py-2 bg-slate-800 text-white font-semibold rounded-xl text-xs active:scale-95 transition"
-                >
-                  Apply
-                </button>
-              </div>
-              {couponError && <p className="text-[11px] text-rose-600">{couponError}</p>}
-              {couponApplied && <p className="text-[11px] text-emerald-600 font-medium">Coupon applied! -{discountAmount.toFixed(2)} {currency}</p>}
             </div>
 
             {submitError && (
@@ -385,33 +620,47 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
               </div>
             )}
 
-            {/* Summary & Submit */}
-            <div className="pt-3 border-t border-slate-200 space-y-2.5">
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-slate-600 font-medium">Total Price</span>
-                <div className="text-right">
-                  {discountAmount > 0 && (
-                    <span className="text-xs text-slate-400 line-through mr-1.5">{rawTotal.toFixed(2)} {currency}</span>
-                  )}
-                  <span className="text-xl font-black text-slate-900">{finalTotal.toFixed(2)} {currency}</span>
+            {/* Price Summary (mirrors tour_detail.html showPriceSummary) */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5 text-xs">
+              <span className="font-bold text-slate-800 block mb-1">Price Summary</span>
+              {participants.map((p, idx) => (
+                <div key={idx} className="flex justify-between text-slate-600">
+                  <span>
+                    {p.first_name || `Participant`} {p.last_name || idx + 1} ({p.participant_type})
+                  </span>
+                  <span>{currency} {getParticipantPrice(p.participant_type).toFixed(2)}</span>
                 </div>
+              ))}
+              <div className="border-t border-slate-200 pt-1.5 flex justify-between text-slate-700">
+                <span>Subtotal</span>
+                <span className="font-semibold">{currency} {subtotal.toFixed(2)}</span>
               </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-brand hover:bg-brand-600 text-white font-bold py-3.5 rounded-2xl shadow-lg active:scale-[0.98] transition text-sm flex items-center justify-center space-x-2 disabled:opacity-60"
-              >
-                {isSubmitting ? (
-                  <span>Confirming...</span>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Confirm & Book Tour</span>
-                  </>
-                )}
-              </button>
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-emerald-600 font-medium">
+                  <span>Discount</span>
+                  <span>- {currency} {discountAmount.toFixed(2)}</span>
+                </div>
+              )}
+              <div className="border-t border-slate-200 pt-1.5 flex justify-between text-base font-black text-slate-900">
+                <span>Total</span>
+                <span className="text-brand">{currency} {finalTotal.toFixed(2)}</span>
+              </div>
             </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full bg-brand hover:bg-brand-600 text-white font-bold py-3.5 rounded-2xl shadow-lg active:scale-[0.98] transition text-sm flex items-center justify-center space-x-2 disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <span>Booking...</span>
+              ) : (
+                <>
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Book Now</span>
+                </>
+              )}
+            </button>
           </form>
         )}
       </div>

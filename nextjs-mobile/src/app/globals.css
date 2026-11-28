@@ -7,7 +7,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Prevent unwanted pull-to-refresh on body if handled within app */
+/* Native mobile app feel */
 body {
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
@@ -22,15 +22,23 @@ body {
 
 /* Hide scrollbar for IE, Edge and Firefox */
 .scrollbar-none {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Safe area insets for notched phones */
 .pt-safe {
-  padding-top: max(env(safe-area-inset-top, 0px), 12px);
+  padding-top: max(env(safe-area-inset-top, 0px), 10px);
 }
 
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+}
+
+/* Tactile native touch feedback */
+.tour-card-press {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+.tour-card-press:active {
+  transform: scale(0.975);
 }
