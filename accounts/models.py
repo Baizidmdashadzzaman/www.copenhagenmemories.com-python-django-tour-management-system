@@ -432,6 +432,7 @@ class Tour(models.Model):
     meta_description = models.TextField(blank=True)
     meta_keywords = models.TextField(blank=True)
     
+    
     status = models.CharField(max_length=20, choices=[
         ('draft', 'Draft'),
         ('active', 'Active'),
@@ -445,6 +446,8 @@ class Tour(models.Model):
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    tour_start_date = models.DateField(blank=True, null=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -593,10 +596,12 @@ class TourSchedule(models.Model):
 
 class TourBlackoutDate(models.Model):
     tour = models.ForeignKey(Tour, on_delete=models.CASCADE, related_name='blackout_dates')
+    tour_time_slot = models.ForeignKey('TourTimeSlot', on_delete=models.SET_NULL, null=True, blank=True)
     start_date = models.DateField()
     end_date = models.DateField()
     reason = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    
 
 class Booking(models.Model):
     booking_number = models.CharField(max_length=50, unique=True, blank=True)
