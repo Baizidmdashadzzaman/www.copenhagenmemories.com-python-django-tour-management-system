@@ -1,5 +1,5 @@
 from django import forms
-from accounts.models import BlogPost, Category, City, Tour, Coupon, Booking, Payment, TourReview, TourImage, TourHighlight, TourIncluded, TourExcluded, TourItinerary, TourRequirement, TourFAQ, TourPricing, TourSchedule, TourBlackoutDate, BookingParticipant, Souvenir, SouvenirOrder, SouvenirOrderItem
+from accounts.models import BlogPost, Category, City, Tour, Coupon, Booking, Payment, TourReview, TourImage, TourHighlight, TourIncluded, TourExcluded, TourItinerary, TourRequirement, TourFAQ, TourPricing, TourSchedule, TourBlackoutDate, TourTimeSlot, BookingParticipant, Souvenir, SouvenirOrder, SouvenirOrderItem
 
 class SouvenirForm(forms.ModelForm):
     class Meta:
@@ -392,6 +392,13 @@ class TourScheduleForm(forms.ModelForm):
 
 
 class TourBlackoutDateForm(forms.ModelForm):
+    def __init__(self, *args, tour=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['tour_time_slot'].queryset = (
+            TourTimeSlot.objects.filter(tour=tour).select_related('time_slot').order_by('time_slot__name')
+            if tour is not None else TourTimeSlot.objects.none()
+        )
+
     class Meta:
         model = TourBlackoutDate
         fields = ['start_date', 'end_date', 'reason', 'tour_time_slot']

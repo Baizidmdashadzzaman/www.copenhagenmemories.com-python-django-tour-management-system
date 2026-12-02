@@ -1,0 +1,1720 @@
+{% extends 'frontend/layout/base.html' %}
+{% load static %}
+
+{% block og_tags %}
+      <meta property="og:title" content="{{ tour.title }}" />
+      <meta property="og:site_name" content=Copenhagenmemories />
+      <meta property="og:description" content="{{ tour.short_description }}" />
+      <meta property="og:type" content="article" />
+      <meta property="og:url" content="https://www.copenhagenmemories.com/tour-detail/{{ tour.slug_id }}" />
+      {% if tour.main_image and tour.main_image.url %}
+	  <meta property="og:image" content="https://www.copenhagenmemories.com{{ tour.main_image.url }}" />
+      {% else %}
+      <meta property="og:image" content="https://www.copenhagenmemories.com{% static 'frontend/assets/img/tours/default-tour.jpg' %}" />
+      {% endif %}
+      <meta property="og:image:width" content={600} />
+      <meta property="og:image:height" content={315} />
+      <meta name="fb:app_id" property="fb:app_id" content />
+{% endblock %}
+
+{% block seo_tags %}
+      <meta name="description" content="{{ tour.meta_description }}">
+      <meta name="keywords" content="{{ tour.meta_keywords }}">
+      <meta name="title" content="{{ tour.meta_title }}">
+{% endblock %}
+
+{% block title %}
+    {% if current_lang == 'dk' and tour.title_dk %}
+        {{ tour.title_dk }}
+    {% else %}
+        {{ tour.title }}
+    {% endif %} - Tour Detail
+{% endblock %}
+
+{% block content %}
+
+{% load translate_tags %}
+
+<div class="breadcrumb-bar breadcrumb-bg-02 text-center">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-12 col-12">
+                <h2 class="breadcrumb-title mb-2">
+                    {% if current_lang == 'dk' and tour.title_dk %}
+                        {{ tour.title_dk }}
+                    {% else %}
+                        {{ tour.title }}
+                    {% endif %}
+                </h2>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb justify-content-center mb-0">
+                        <li class="breadcrumb-item"><a href="{% url 'home' %}"><i class="isax isax-home5"></i></a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'tour_list' %}">{% translate "Tours" %}</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">
+                            {% if current_lang == 'dk' and tour.title_dk %}
+                                {{ tour.title_dk }}
+                            {% else %}
+                                {{ tour.title }}
+                            {% endif %}
+                        </li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <div class="content">
+        <div class="container">
+
+            <div class="row">
+                <div class="col-xl-8">
+
+                    <div>
+                        <div class="service-wrap mb-4">
+                            <div class="slider-wrap vertical-slider tour-vertical-slide d-flex align-items-center">
+                                <div class="slider-for nav-center" id="large-img">
+                                    {% if tour.main_image %}
+                                    <div class="service-img">
+                                        <img src="{{ tour.main_image.url }}" class="img-fluid" alt="{{ tour.title }}" style="width: 640px;height: 400px;">
+                                    </div>
+                                    {% endif %}
+                                    {% for image in images %}
+                                    <div class="service-img">
+                                        <img src="{{ image.image.url }}" class="img-fluid" alt="{{ image.caption|default:tour.title }}" style="width: 640px;height: 400px;">
+                                    </div>
+                                    {% endfor %}
+                                    {% if not tour.main_image and not images %}
+                                    <div class="service-img">
+                                        <img src="{% static 'frontend/assets/img/tours/default-tour.jpg' %}" class="img-fluid" alt="{{ tour.title }}">
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <a href="{% if tour.main_image %}{{ tour.main_image.url }}{% elif images %}{{ images.0.image.url }}{% endif %}" data-fancybox="gallery" class="btn btn-white btn-xs view-btn"><i class="isax isax-image me-1"></i>{% translate "See All" %}</a>
+                                <div class="slider-nav nav-center" id="small-img">
+                                    {% if tour.main_image %}
+                                    <div><img src="{{ tour.main_image.url }}" style="width: 640px;" class="img-fluid" alt="{{ tour.title }}"></div>
+                                    {% endif %}
+                                    {% for image in images|slice:":5" %}
+                                    <div><img src="{{ image.image.url }}" style="width: 640px;" class="img-fluid" alt="{{ image.caption|default:tour.title }}" style="width: 640px;height: 400px;"></div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <div class="mb-2">
+                                <h4 class="mb-1 d-flex align-items-center flex-wrap mb-2">
+                                    {% if current_lang == 'dk' and tour.title_dk %}
+                                        {{ tour.title_dk }}
+                                    {% else %}
+                                        {{ tour.title }}
+                                    {% endif %}
+                                    {% if tour.is_featured %}
+                                    <span class="badge badge-xs bg-success rounded-pill ms-2"><i class="isax isax-ticket-star me-1"></i>{% translate "Featured" %}</span>
+                                    {% endif %}
+                                    {% if tour.is_bestseller %}
+                                    <span class="badge badge-xs bg-primary rounded-pill ms-2"><i class="isax isax-ranking me-1"></i>{% translate "Bestseller" %}</span>
+                                    {% endif %}
+                                </h4>
+                                <div class="d-flex align-items-center flex-wrap">
+                                    {% if tour.category %}
+                                    <p class="fs-14 mb-2 me-3 pe-3 border-end"><i class="isax isax-receipt text-primary me-2"></i>{{ tour.category.name }}</p>
+                                    {% endif %}
+                                    {% if tour.city %}
+                                    <p class="fs-14 mb-2 me-3 pe-3 border-end"><i class="isax isax-location5 me-2"></i>{{ tour.city.name }}
+                                        <a href="#location" class="link-primary text-decoration-underline fw-medium ms-2">{% translate "View Location" %}</a>
+                                    </p>
+                                    {% elif tour.destination_region %}
+                                    <p class="fs-14 mb-2 me-3 pe-3 border-end"><i class="isax isax-location5 me-2"></i>{{ tour.destination_region.name }}
+                                        <a href="#location" class="link-primary text-decoration-underline fw-medium ms-2">{% translate "View Location" %}</a>
+                                    </p>
+                                    {% endif %}
+                                    {% if SHOW_REVIEW %}
+                                    {% if avg_rating > 0 %}
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge badge-warning badge-xs text-gray-9 fs-13 fw-medium me-2">{{ avg_rating|floatformat:1 }}</span>
+                                        <p class="fs-14"><a href="#reviews">({{ total_reviews }} {% translate "Reviews" %})</a></p>
+                                    </div>
+                                    {% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center mb-3">
+                                <a href="#" class="btn btn-outline-light btn-icon btn-sm d-flex align-items-center justify-content-center me-2"><i class="isax isax-share"></i></a>
+                                <a href="#" class="btn btn-outline-light btn-sm d-inline-flex align-items-center"><i class="isax isax-heart5 text-danger me-1"></i>{% translate "Save" %}</a>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- /Slider -->
+
+                    <div class="bg-light-200 card-bg-light mb-4">
+                        <div class="mb-2">
+                            <p>
+                                {% if current_lang == 'dk' and tour.short_description_dk %}
+                                    {{ tour.short_description_dk }}
+                                {% else %}
+                                    {{ tour.short_description }}
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="bg-light-200 card-bg-light mb-4">
+                        <h5 class="fs-18 mb-3">{% translate "Description" %}</h5>
+                        <div class="mb-2">
+                            <p>
+                                {% if current_lang == 'dk' and tour.description_dk %}
+                                    {{ tour.description_dk|safe }}
+                                {% else %}
+                                    {{ tour.description|safe }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        <!-- {% if tour.description|wordcount > 50 %}
+                        <div class="read-more">
+                            <div class="more-text">
+                                <p>{{ tour.description|safe }}</p>
+                            </div>
+                            <a href="#" class="fs-14 fw-medium more-link text-decoration-underline mb-2">{% translate "Show More" %}</a>
+                        </div>
+                        {% else %}
+                        <p>{{ tour.description|safe }}</p>
+                        {% endif %} -->
+                    </div>
+                    <!-- /Description -->
+
+                    <!-- Highlights -->
+                    {% if highlights %}
+                    <div class="bg-light-200 card-bg-light mb-4">
+                        <h5 class="fs-18 mb-3">{% translate "Highlights" %}</h5>
+                        <div>
+                            {% for highlight in highlights %}
+                            <div class="d-flex align-items-center mb-2">
+                                <span class="avatar avatar-md bg-primary-transparent rounded-circle me-2">
+									<i class="isax isax-send-sqaure-2 fs-16"></i>
+								</span>
+                                <p>
+                                    {% if current_lang == 'dk' and highlight.highlight_dk %}
+                                        {{ highlight.highlight_dk }}
+                                    {% else %}
+                                        {{ highlight.highlight }}
+                                    {% endif %}
+                                </p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <!-- /Highlights -->
+
+                    <!-- Itinerary -->
+                    {% if itinerary_steps %}
+                    <div class="bg-light-200 card-bg-light mb-4">
+                        <h5 class="fs-18 mb-3">{% translate "Itinerary" %}</h5>
+                        <div class="card shadow-none mb-0">
+                            <div class="card-body p-3">
+                                <div class="stage-flow">
+                                    {% for step in itinerary_steps %}
+                                    <div class="d-flex align-items-center flows-step">
+                                        <span class="flow-step">{{ step.step_number|stringformat:"02d" }}</span>
+                                        <div class="flow-content">
+                                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                                <div>
+                                                    <h6 class="fw-medium mb-1">
+                                                        {% if current_lang == 'dk' and step.title_dk %}
+                                                            {{ step.title_dk }}
+                                                        {% else %}
+                                                            {{ step.title }}
+                                                        {% endif %}
+                                                    </h6>
+                                                    {% if step.duration_minutes %}
+                                                    <p>{% translate "Duration" %}: {{ step.duration_minutes }} minutes</p>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            {% if step.description %}
+                                            <div class="read-more">
+                                                <div class="more-text">
+                                                    <p>
+                                                        {% if current_lang == 'dk' and step.description_dk %}
+                                                            {{ step.description_dk }}
+                                                        {% else %}
+                                                            {{ step.description }}
+                                                        {% endif %}
+                                                    </p>
+                                                </div>
+                                                <a href="javascript:void(0);" 
+                                                   class="fs-14 fw-medium more-link text-decoration-underline mb-2"
+                                                   data-show-more="{% translate 'Show More' %}"
+                                                   data-show-less="{% translate 'Show Less' %}">
+                                                    {% translate "Show More" %}
+                                                </a>
+                                            </div>
+                                            
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <!-- /Itinerary -->
+
+                    <!-- Includes & Excludes -->
+                    {% if included_items or excluded_items %}
+                    <div class="bg-light-200 card-bg-light mb-4">
+                        <h5 class="fs-18 mb-3">{% translate "Includes & Excludes" %}</h5>
+                        <div class="row gy-2">
+                             <div class="col-md-6">
+                                 {% for item in included_items %}
+                                 <p class="d-flex align-items-center mb-2">
+                                     <i class="isax isax-tick-square5 text-success me-2"></i> 
+                                     {% if current_lang == 'dk' and item.item_dk %}
+                                         {{ item.item_dk }}
+                                     {% else %}
+                                         {{ item.item }}
+                                     {% endif %}
+                                 </p>
+                                 {% endfor %}
+                             </div>
+                             <div class="col-md-6">
+                                 {% for item in excluded_items %}
+                                 <p class="d-flex align-items-center mb-2">
+                                     <i class="isax isax-close-square5 text-danger me-2"></i> 
+                                     {% if current_lang == 'dk' and item.item_dk %}
+                                         {{ item.item_dk }}
+                                     {% else %}
+                                         {{ item.item }}
+                                     {% endif %}
+                                 </p>
+                                 {% endfor %}
+                             </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <!-- /Includes & Excludes -->
+                    
+                    <!-- Requirements -->
+                    {% if requirements %}
+                    <div class="bg-light-200 card-bg-light mb-4">
+                        <h5 class="fs-18 mb-3">{% translate "Requirements" %}</h5>
+                        <div class="requirements-list">
+                            {% for req in requirements %}
+                            <div class="d-flex align-items-start mb-2">
+                                <i class="isax isax-info-circle text-warning fs-20 me-2 mt-1"></i>
+                                <div>
+                                    <p class="mb-0">
+                                        {% if current_lang == 'dk' and req.requirement_dk %}
+                                            {{ req.requirement_dk }}
+                                        {% else %}
+                                            {{ req.requirement }}
+                                        {% endif %}
+                                        
+                                        {% if req.is_mandatory %}
+                                        <span class="badge bg-danger-transparent rounded-pill ms-2 fs-10">{% translate "Mandatory" %}</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <!-- /Requirements -->
+
+                    <!-- Gallery -->
+                    {% if images %}
+                    <div class="bg-light-200 card-bg-light mb-4">
+                        <h5 class="fs-18 mb-3">{% translate "Gallery" %}</h5>
+                        <div class="tour-gallery-slider owl-carousel">
+                            {% for image in images %}
+                            <a class="galley-wrap" data-fancybox="gallery" href="{{ image.image.url }}">
+                                <img src="{{ image.image.url }}" alt="{{ image.caption|default:tour.title }}">
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <!-- /Gallery -->
+
+                    <!-- Location -->
+                    <div class="bg-light-200 card-bg-light mb-4" id="location">
+                        <h5 class="fs-18 mb-3">{% translate "Location" %}</h5>
+                        <!-- Map -->
+                        <div>
+                            {% if tour.map_location %}
+                            <iframe src="{{ tour.map_location }}"
+                            allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="tour-detail-map w-100"></iframe>
+                            {% elif tour.meeting_point_latitude and tour.meeting_point_longitude %}
+                            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3!2d{{ tour.meeting_point_longitude }}!3d{{ tour.meeting_point_latitude }}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zM!5e0!3m2!1sen!2s!4v1"
+                            allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="tour-detail-map w-100"></iframe>
+                            {% else %}
+                            <!-- <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6509170.989457427!2d-123.80081967108484!3d37.192957227641294!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x808fb9fe5f285e3d%3A0x8b5109a227086f55!2sCalifornia%2C%20USA!5e0!3m2!1sen!2sin!4v1669181581381!5m2!1sen!2sin"
+                            allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="tour-detail-map w-100"></iframe> -->
+                            {% endif %}
+                            {% if tour.meeting_point %}
+                            <div class="mt-3">
+                                <h6 class="fw-medium">{% translate "Meeting Point" %} :</h6>
+                                <p>
+                                    {% if current_lang == 'dk' and tour.meeting_point_dk %}
+                                        {{ tour.meeting_point_dk }}
+                                    {% else %}
+                                        {{ tour.meeting_point }}
+                                    {% endif %}
+                                </p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <!-- /Map -->
+                    </div>
+
+                    <!-- FAQ -->
+                    {% if faqs %}
+                    <div class="bg-light-200 card-bg-light mb-4">
+                        <h5 class="fs-18 mb-3">{% translate "Frequently Asked Questions" %}</h5>
+                        <div class="accordion faq-accordion" id="accordionFaq">
+                            {% for faq in faqs %}
+                            <div class="accordion-item {% if forloop.first %}show{% endif %} mb-2">
+                                <div class="accordion-header">
+                                    <button class="accordion-button fw-medium {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#faq-collapse-{{ forloop.counter }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="faq-collapse-{{ forloop.counter }}">
+                                        {% if current_lang == 'dk' and faq.question_dk %}
+                                            {{ faq.question_dk }}
+                                        {% else %}
+                                            {{ faq.question }}
+                                        {% endif %}
+                                    </button>
+                                </div>
+                                <div id="faq-collapse-{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#accordionFaq">
+                                    <div class="accordion-body">
+                                        <p class="mb-0">
+                                            {% if current_lang == 'dk' and faq.answer_dk %}
+                                                {{ faq.answer_dk }}
+                                            {% else %}
+                                                {{ faq.answer }}
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <!-- /FAQ -->
+
+                    <!-- Reviews -->
+                     {% if SHOW_REVIEW %}
+                    <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" id="reviews">
+                        <h6 class="mb-3">{% translate "Reviews" %} ({{ total_reviews }})</h6>
+                        <a href="#" data-bs-toggle="modal" data-bs-target="#add_review" class="btn btn-primary btn-md mb-3"><i class="isax isax-edit-2 me-1"></i>{% translate "Write a Review" %}</a>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 d-flex">
+                            <div class="rating-item bg-light-200 text-center flex-fill mb-3">
+                                <h6 class="fw-medium mb-3">{% translate "Customer Reviews & Ratings" %}</h6>
+                                <h5 class="display-6">{{ avg_rating|floatformat:1 }} / 5.0</h5>
+                                <div class="d-inline-flex align-items-center justify-content-center mb-3">
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= avg_rating %}
+                                        <i class="ti ti-star-filled text-primary me-1"></i>
+                                        {% else %}
+                                        <i class="ti ti-star text-primary me-1"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                <p>{% translate "Based On" %} {{ total_reviews }} {% translate "Reviews" %}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6 d-flex">
+                            <div class="card rating-progress shadow-none flex-fill mb-3">
+                                <div class="card-body">
+                                    {% for star, stat in rating_stats.items %}
+                                    <div class="d-flex align-items-center mb-2">
+                                        <p class="me-2 text-nowrap mb-0">{{ star }} {% translate "Star Ratings" %}</p>
+                                        <div class="progress w-100" role="progressbar" aria-valuenow="{{ stat.percentage|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar bg-primary" style="width: {{ stat.percentage|floatformat:0 }}%"></div>
+                                        </div>
+                                        <p class="progress-count ms-2">{{ stat.count }}</p>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        {% for review in reviews %}
+                        <div class="col-md-12 mb-4">
+                            <div class="d-flex align-items-start">
+                                <div class="avatar avatar-md rounded-circle flex-shrink-0 me-3">
+                                    {% if review.customer.user.customer_profile.profile_image %}
+                                    <img src="{{ review.customer.user.customer_profile.profile_image.url }}" alt="{{ review.customer.user.get_full_name }}" class="w-100 h-100 object-fit-cover rounded-circle">
+                                    {% else %}
+                                    <img src="{% static 'frontend/assets/img/users/user-01.jpg' %}" alt="{{ review.customer.user.get_full_name }}" class="w-100 h-100 object-fit-cover rounded-circle">
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <h6 class="mb-0">{{ review.customer.user.get_full_name }}</h6>
+                                        <span class="text-muted fs-13">{{ review.created_at|date:"d M Y" }}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center mb-2">
+                                        {% for i in "12345" %}
+                                            {% if forloop.counter <= review.overall_rating %}
+                                            <i class="ti ti-star-filled text-warning fs-14 me-1"></i>
+                                            {% else %}
+                                            <i class="ti ti-star text-muted fs-14 me-1"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <h6 class="fs-15 mb-2">{{ review.title }}</h6>
+                                    <p class="text-muted mb-0">{{ review.review }}</p>
+                                    
+                                    {% if review.supplier_response %}
+                                    <div class="bg-light-200 rounded p-3 mt-3">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <h6 class="fs-14 fw-bold mb-0 text-primary">{% translate "Response from" %} {{ tour.supplier.company_name }}</h6>
+                                            <span class="text-muted fs-12 ms-2">{{ review.supplier_response_date|date:"d M Y" }}</span>
+                                        </div>
+                                        <p class="fs-13 text-muted mb-0">{{ review.supplier_response }}</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12 text-center py-4">
+                            <div class="avatar avatar-xl bg-light rounded-circle mb-3 mx-auto d-flex align-items-center justify-content-center">
+                                <i class="isax isax-message-text5 fs-24 text-muted"></i>
+                            </div>
+                            <h6>{% translate "No reviews yet" %}</h6>
+                            <p class="text-muted">{% translate "Be the first to review this tour!" %}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                <!-- /Reviews -->
+
+                <!-- Tour Sidebar -->
+                <div class="col-xl-4 theiaStickySidebar">
+                    <div class="card bg-light-200">
+                        <div class="card-body">
+                            <h5 class="d-flex align-items-center fs-18 mb-3">
+								<span class="avatar avatar-md rounded-circle bg-primary me-2"><i class="isax isax-signpost5"></i></span>
+								{% translate "Tour Details" %}
+							</h5>
+                            <div>
+                                {% if tour.start_date and tour.end_date %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Date" %}</h6>
+                                    <p class="flex-fill">{{ tour.start_date|date:"d M Y" }} - {{ tour.end_date|date:"d M Y" }}</p>
+                                </div>
+                                {% endif %}
+                                {% if tour.destination_region %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Destination" %}</h6>
+                                    <p class="flex-fill">{{ tour.destination_region.name }}</p>
+                                </div>
+                                {% endif %}
+                                {% if tour.duration_text %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Duration" %}</h6>
+                                    <p class="flex-fill">{{ tour.duration_text }}</p>
+                                </div>
+                                {% elif tour.duration_hours %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Duration" %}</h6>
+                                    <p class="flex-fill">{{ tour.duration_hours }} Hours</p>
+                                </div>
+                                {% endif %}
+                                {% if tour.difficulty_level %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Difficulty" %}</h6>
+                                    <p class="flex-fill">{{ tour.get_difficulty_level_display }}</p>
+                                </div>
+                                {% endif %}
+                                {% if tour.min_participants %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Min Participants" %}</h6>
+                                    <p class="flex-fill">{{ tour.min_participants }}</p>
+                                </div>
+                                {% endif %}
+                                {% if tour.max_participants %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Max Participants" %}</h6>
+                                    <p class="flex-fill">{{ tour.max_participants }}</p>
+                                </div>
+                                {% endif %}
+                                {% if tour.meeting_point %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Meeting Point" %}</h6>
+                                    <p class="flex-fill">{{ tour.meeting_point }}</p>
+                                </div>
+                                {% endif %}
+                                {% if tour.meeting_point_latitude %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Latitude" %}</h6>
+                                    <p class="flex-fill">{{ tour.meeting_point_latitude }}</p>
+                                </div>
+                                {% endif %}
+                                {% if tour.meeting_point_longitude %}
+                                <div class="d-flex align-items-center justify-content-between details-info">
+                                    <h6 class="fw-medium">{% translate "Longitude" %}</h6>
+                                    <p class="flex-fill">{{ tour.meeting_point_longitude }}</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card shadow-none">
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <p class="fs-13 fw-medium mb-1">{% translate "Starts From" %}</p>
+                                <h5 class="text-primary mb-1">USD {{ tour.base_price|floatformat:0 }} <span class="fs-14 text-default fw-normal">/ {% translate "Person" %}</span></h5>
+                                {% if tour.before_discount_price_statue == 'active' %}
+                                    {% if tour.before_discount_price %}
+                                        <p class="text-muted text-decoration-line-through mb-0">USD {{ tour.before_discount_price|floatformat:0 }}</p>
+                                    {% endif %}
+                                    {% if tour.before_discount_price_text %}
+                                        <span class="badge bg-success">{{ tour.before_discount_price_text }}</span>
+                                    {% elif tour.discount_percentage > 0 %}
+                                        <span class="badge bg-success">{{ tour.discount_percentage }}% OFF</span>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                            <div class="form-item border rounded p-3 mb-3 w-100">
+                                <div id="tourConvertedPrices" class="pt-2  border-light-subtle" style="display:none;"></div>
+                            </div>
+
+                            <div class="booking-btn-wrap">
+                                {% if tour.tour_start_date and tour.tour_start_date <= today %}
+                                <button type="button" class="btn btn-primary btn-lg w-100 fs-16 fw-bold py-3" data-bs-toggle="modal" data-bs-target="#tourBookingModal">
+                                    <i class="isax isax-calendar-add me-2"></i>{% translate "Book Your Tour" %}
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-secondary btn-lg w-100 fs-16 fw-bold py-3" disabled>
+                                    <i class="isax isax-calendar-add me-2"></i>{% translate "Upcoming Tour" %}:{{tour.tour_start_date}}
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card shadow-none">
+                        <div class="card-body">
+                            <h5 class="fs-18 mb-3">{% translate "Why Book With Us" %}</h5>
+                            <div>
+                                {% if tour.instant_confirmation %}
+                                <p class="d-flex align-items-center mb-3"><i class="isax isax-tick-circle text-primary me-2"></i>{% translate "Instant Confirmation" %}</p>
+                                {% endif %}
+                                {% if tour.free_cancellation %}
+                                <p class="d-flex align-items-center mb-3"><i class="isax isax-close-circle text-primary me-2"></i>{% translate "Free Cancellation" %} ({{ tour.cancellation_hours }}h)</p>
+                                {% endif %}
+                                {% if tour.skip_the_line %}
+                                <p class="d-flex align-items-center mb-3"><i class="isax isax-flash text-primary me-2"></i>{% translate "Skip the Line" %}</p>
+                                {% endif %}
+                                {% if tour.live_guide %}
+                                <p class="d-flex align-items-center mb-3"><i class="isax isax-user-add text-primary me-2"></i>{% translate "Live Tour Guide" %}</p>
+                                {% endif %}
+                                <p class="d-flex align-items-center"><i class="isax isax-grammerly text-primary me-2"></i>{% translate "24/7 Support" %}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card shadow-none">
+                        <div class="card-body">
+                            <h5 class="fs-18 mb-3">{% translate "Enquire Us" %}</h5>
+                            <div class="banner-form">
+                                <form action="{% url 'contactus' %}" method="POST">
+                                    {% csrf_token %}
+                                    <div class="mb-3">
+                                        <label class="form-label">{% translate "Name" %}</label>
+                                        <input type="text" class="form-control" name="name" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">{% translate "Email" %}</label>
+                                        <input type="email" class="form-control" name="email" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">{% translate "Phone" %}</label>
+                                        <input type="text" class="form-control" name="phone">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">{% translate "Subject" %}</label>
+                                        <input type="text" class="form-control" name="subject">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">{% translate "Message" %}</label>
+                                        <textarea class="form-control" rows="3" name="message" required></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-lg search-btn ms-0 w-100 fs-14">{% translate "Submit Enquiry" %}</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card shadow-none mb-0">
+                        <div class="card-body">
+                            <h5 class="fs-18 mb-3">{% translate "Provider Details" %}</h5>
+                            <div class="py-1">
+                                <div class="bg-light-500 br-10 mb-3 d-flex align-items-center p-3">
+                                    {% if tour.supplier.logo %}
+                                    <a href="#" class="avatar avatar-lg flex-shrink-0">
+                                        <img src="{{ tour.supplier.logo.url }}" alt="{{ tour.supplier.company_name }}" class="rounded-circle">
+                                    </a>
+                                    {% else %}
+                                    <a href="#" class="avatar avatar-lg flex-shrink-0">
+                                        <img src="{% static 'frontend/assets/img/users/user-05.jpg' %}" alt="{{ tour.supplier.company_name }}" class="rounded-circle">
+                                    </a>
+                                    {% endif %}
+                                    <div class="ms-2 overflow-hidden">
+                                        <h6 class="fw-medium text-truncate"><a href="#">{{ tour.supplier.company_name }}</a></h6>
+                                        <p class="fs-14">{% translate "Member Since" %} : {{ tour.supplier.created_at|date:"d M Y" }}</p>
+                                    </div>
+                                </div>
+                                <div class="border br-10 mb-3 p-3">
+                                    {% if tour.supplier.phone %}
+                                    <div class="d-flex align-items-center border-bottom pb-3 mb-3">
+                                        <span class="avatar avatar-sm me-2 rounded-circle flex-shrink-0 bg-primary"><i class="isax isax-call-outgoing5"></i></span>
+                                        <p>{% translate "Call Us" %} : {{ tour.supplier.phone }}</p>
+                                    </div>
+                                    {% endif %}
+                                    {% if tour.supplier.email %}
+                                    <div class="d-flex align-items-center">
+                                        <span class="avatar avatar-sm me-2 rounded-circle flex-shrink-0 bg-primary"><i class="isax isax-message-search5"></i></span>
+                                        <p>{% translate "Email" %} : {{ tour.supplier.email }}</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <a href="#" class="btn btn-light d-flex align-items-center justify-content-center"><i class="isax isax-messages5 me-2"></i>{% translate "Whatsapp" %}</a>                      
+                                </div>
+                                <div class="col-sm-6">
+                                    <a href="#" class="btn btn-primary d-flex align-items-center justify-content-center"><i class="isax isax-message-notif5 me-2"></i>{% translate "Chat Now" %}</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- /Tour Sidebar -->
+
+            </div>
+        </div>
+    </div>
+
+
+
+
+    <!-- Booking Modal -->
+    <div class="modal fade" id="tourBookingModal" tabindex="-1" aria-labelledby="tourBookingModalLabel" aria-hidden="true" style="z-index: 10000;">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header d-flex align-items-center justify-content-between">
+                    <h5 class="modal-title" id="tourBookingModalLabel">{% translate "Book Your Tour" %}</h5>
+                    <a href="#" data-bs-dismiss="modal" aria-label="Close">
+                        <i class="ti ti-x fs-16"></i>
+                    </a>
+                </div>
+                <div class="modal-body">
+                    {% if not user.is_authenticated %}
+                    <div class="alert alert-info mb-4">
+                        <i class="isax isax-info-circle me-2"></i>
+                        <strong>{% translate "Booking as a Guest" %}</strong>
+                        <br>
+                        {% translate "You can book this tour without logging in. An account will be created for you automatically." %}
+                        <a href="{% url 'login' %}?next={{ request.path }}" class="alert-link">{% translate "Login here" %}</a> {% translate "if you already have an account." %}
+                    </div>
+                    {% endif %}
+
+                    <div class="banner-form">
+                        <form id="bookingForm" action="{% url 'tour_detail' tour.id %}" method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="book_tour">
+                            <input type="hidden" name="participants_data" id="participantsData" value="">
+                            {{ booking_form.tour }}
+
+                            {% if booking_error %}
+                            <div class="alert alert-danger mb-3">
+                                <i class="isax isax-info-circle me-2"></i>{{ booking_error }}
+                            </div>
+                            {% endif %}
+
+                            {% if non_form_errors %}
+                            <div class="alert alert-danger mb-3">
+                                <i class="isax isax-info-circle me-2"></i>
+                                {% for error in non_form_errors %}
+                                <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <!-- Tour Date -->
+                                    <div class="form-item border rounded p-3 mb-3 w-100">
+                                        <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Select Tour Date" %}</label>
+                                        {{ booking_form.tour_date }}
+                                        <p class="fs-12 text-muted mb-0">{% translate "Choose your preferred tour date" %}</p>
+                                        {% if booking_form.tour_date.errors %}
+                                        <div class="text-danger fs-12 mt-1">
+                                            {% for error in booking_form.tour_date.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <!-- {% if schedules %}
+                                <div class="col-md-6">
+                                    <div class="form-item border rounded p-3 mb-3 w-100">
+                                        <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Select Time (Optional)" %}</label>
+                                        {{ booking_form.tour_time }}
+                                        <p class="fs-12 text-muted mb-0">{% translate "Available time for selected date" %}</p>
+                                    </div>
+                                </div>
+                                {% endif %} -->
+                                <div class="col-md-6">
+                                    <div class="form-item border rounded p-3 mb-3 w-100">
+                                        <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Select Time Slot" %}</label>
+                                        {{ booking_form.tour_time_slot }}
+                                        <p class="fs-12 text-muted mb-0">{% translate "Available time slots for selected date" %}</p>
+                                        {% if booking_form.tour_time_slot.errors %}
+                                        <div class="text-danger fs-12 mt-1">
+                                            {% for error in booking_form.tour_time_slot.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Participants Management -->
+                            <div class="card shadow-none mb-4 border">
+                                <div class="card-body p-3">
+                                    <div class="border-bottom pb-2 mb-3 d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="mb-0">{% translate "Participants" %}</h6>
+                                            <small class="text-muted">{% translate "Add participants and their details" %}</small>
+                                        </div>
+                                        <button type="button" class="btn btn-primary btn-sm" id="addParticipant">
+                                            <i class="isax isax-add me-1"></i>{% translate "Add Participant" %}
+                                        </button>
+                                    </div>
+
+                                    <!-- Participants List -->
+                                    <div id="participantsList" class="mb-3">
+                                        <!-- Dynamic participant forms will be added here -->
+                                    </div>
+
+                                    <div class="text-center text-muted mb-3" id="noParticipantsMessage" style="display: none;">
+                                        <i class="isax isax-user-add fs-24 mb-2"></i>
+                                        <p>{% translate "No participants added yet. Click 'Add Participant' to get started." %}</p>
+                                    </div>
+
+                                    <!-- Coupon Code -->
+                                    <div class="border-top pt-3">
+                                        <label class="form-label fs-14 text-default mb-2 fw-medium">
+                                            {% translate "Coupon Code (Optional)" %}
+                                        </label>
+                                        <div class="input-group">
+                                            {{ booking_form.coupon_code }}
+                                            <button class="btn btn-outline-primary" type="button" id="applyCouponBtn">{% translate "Apply" %}</button>
+                                        </div>
+                                        <p class="fs-12 text-muted mb-0 mt-2" id="couponMessage">{% translate "Enter coupon code to get discount" %}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Contact Information -->
+                            <div class="card shadow-none mb-4 border">
+                                <div class="card-body p-3">
+                                    <div class="border-bottom pb-2 mb-3">
+                                        <h6 class="mb-0">{% translate "Contact Information" %}</h6>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-12 mb-3">
+                                            <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Full Name" %}</label>
+                                            {{ booking_form.contact_name }}
+                                            {% if booking_form.contact_name.errors %}
+                                            <div class="text-danger fs-12 mt-1">
+                                                {% for error in booking_form.contact_name.errors %}{{ error }}{% endfor %}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Email Address" %}</label>
+                                            {{ booking_form.contact_email }}
+                                            {% if booking_form.contact_email.errors %}
+                                            <div class="text-danger fs-12 mt-1">
+                                                {% for error in booking_form.contact_email.errors %}{{ error }}{% endfor %}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="col-md-2 mb-3">
+                                            <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Country code" %}</label>
+                                            <select class="form-select" id="country" name="country">
+                                                <option>country</option>
+                                                <option value="93">Afghanistan +93</option>
+                                                <option value="358">Aland Islands +358</option>
+                                                <option value="355">Albania +355</option>
+                                                <option value="213">Algeria +213</option>
+                                                <option value="1684">American Samoa +1684</option>
+                                                <option value="376">Andorra +376</option>
+                                                <option value="244">Angola +244</option>
+                                                <option value="1264">Anguilla +1264</option>
+                                                <option value="672">Antarctica +672</option>
+                                                <option value="1268">Antigua and Barbuda +1268</option>
+                                                <option value="54">Argentina +54</option>
+                                                <option value="374">Armenia +374</option>
+                                                <option value="297">Aruba +297</option>
+                                                <option value="61">Australia +61</option>
+                                                <option value="43">Austria +43</option>
+                                                <option value="994">Azerbaijan +994</option>
+                                                <option value="1242">Bahamas +1242</option>
+                                                <option value="973">Bahrain +973</option>
+                                                <option value="880">Bangladesh +880</option>
+                                                <option value="1246">Barbados +1246</option>
+                                                <option value="375">Belarus +375</option>
+                                                <option value="32">Belgium +32</option>
+                                                <option value="501">Belize +501</option>
+                                                <option value="229">Benin +229</option>
+                                                <option value="1441">Bermuda +1441</option>
+                                                <option value="975">Bhutan +975</option>
+                                                <option value="591">Bolivia +591</option>
+                                                <option value="599">Bonaire, Sint Eustatius and Saba +599</option>
+                                                <option value="387">Bosnia and Herzegovina +387</option>
+                                                <option value="267">Botswana +267</option>
+                                                <option value="55">Bouvet Island +55</option>
+                                                <option value="55">Brazil +55</option>
+                                                <option value="246">British Indian Ocean Territory +246</option>
+                                                <option value="673">Brunei Darussalam +673</option>
+                                                <option value="359">Bulgaria +359</option>
+                                                <option value="226">Burkina Faso +226</option>
+                                                <option value="257">Burundi +257</option>
+                                                <option value="855">Cambodia +855</option>
+                                                <option value="237">Cameroon +237</option>
+                                                <option value="1">Canada +1</option>
+                                                <option value="238">Cape Verde +238</option>
+                                                <option value="1345">Cayman Islands +1345</option>
+                                                <option value="236">Central African Republic +236</option>
+                                                <option value="235">Chad +235</option>
+                                                <option value="56">Chile +56</option>
+                                                <option value="86">China +86</option>
+                                                <option value="61">Christmas Island +61</option>
+                                                <option value="672">Cocos (Keeling) Islands +672</option>
+                                                <option value="57">Colombia +57</option>
+                                                <option value="269">Comoros +269</option>
+                                                <option value="242">Congo +242</option>
+                                                <option value="242">Congo, Democratic Republic of the Congo +242</option>
+                                                <option value="682">Cook Islands +682</option>
+                                                <option value="506">Costa Rica +506</option>
+                                                <option value="225">Cote D'Ivoire +225</option>
+                                                <option value="385">Croatia +385</option>
+                                                <option value="53">Cuba +53</option>
+                                                <option value="599">Curacao +599</option>
+                                                <option value="357">Cyprus +357</option>
+                                                <option value="420">Czech Republic +420</option>
+                                                <option value="45">Denmark +45</option>
+                                                <option value="253">Djibouti +253</option>
+                                                <option value="1767">Dominica +1767</option>
+                                                <option value="1809">Dominican Republic +1809</option>
+                                                <option value="593">Ecuador +593</option>
+                                                <option value="20">Egypt +20</option>
+                                                <option value="503">El Salvador +503</option>
+                                                <option value="240">Equatorial Guinea +240</option>
+                                                <option value="291">Eritrea +291</option>
+                                                <option value="372">Estonia +372</option>
+                                                <option value="251">Ethiopia +251</option>
+                                                <option value="500">Falkland Islands (Malvinas) +500</option>
+                                                <option value="298">Faroe Islands +298</option>
+                                                <option value="679">Fiji +679</option>
+                                                <option value="358">Finland +358</option>
+                                                <option value="33">France +33</option>
+                                                <option value="594">French Guiana +594</option>
+                                                <option value="689">French Polynesia +689</option>
+                                                <option value="262">French Southern Territories +262</option>
+                                                <option value="241">Gabon +241</option>
+                                                <option value="220">Gambia +220</option>
+                                                <option value="995">Georgia +995</option>
+                                                <option value="49">Germany +49</option>
+                                                <option value="233">Ghana +233</option>
+                                                <option value="350">Gibraltar +350</option>
+                                                <option value="30">Greece +30</option>
+                                                <option value="299">Greenland +299</option>
+                                                <option value="1473">Grenada +1473</option>
+                                                <option value="590">Guadeloupe +590</option>
+                                                <option value="1671">Guam +1671</option>
+                                                <option value="502">Guatemala +502</option>
+                                                <option value="44">Guernsey +44</option>
+                                                <option value="224">Guinea +224</option>
+                                                <option value="245">Guinea-Bissau +245</option>
+                                                <option value="592">Guyana +592</option>
+                                                <option value="509">Haiti +509</option>
+                                                <option value="39">Holy See (Vatican City State) +39</option>
+                                                <option value="504">Honduras +504</option>
+                                                <option value="852">Hong Kong +852</option>
+                                                <option value="36">Hungary +36</option>
+                                                <option value="354">Iceland +354</option>
+                                                <option value="91">India +91</option>
+                                                <option value="62">Indonesia +62</option>
+                                                <option value="98">Iran, Islamic Republic of +98</option>
+                                                <option value="964">Iraq +964</option>
+                                                <option value="353">Ireland +353</option>
+                                                <option value="44">Isle of Man +44</option>
+                                                <option value="972">Israel +972</option>
+                                                <option value="39">Italy +39</option>
+                                                <option value="1876">Jamaica +1876</option>
+                                                <option value="81">Japan +81</option>
+                                                <option value="44">Jersey +44</option>
+                                                <option value="962">Jordan +962</option>
+                                                <option value="7">Kazakhstan +7</option>
+                                                <option value="254">Kenya +254</option>
+                                                <option value="686">Kiribati +686</option>
+                                                <option value="850">Korea, Democratic People's Republic of +850</option>
+                                                <option value="82">Korea, Republic of +82</option>
+                                                <option value="381">Kosovo +381</option>
+                                                <option value="965">Kuwait +965</option>
+                                                <option value="996">Kyrgyzstan +996</option>
+                                                <option value="856">Lao People's Democratic Republic +856</option>
+                                                <option value="371">Latvia +371</option>
+                                                <option value="961">Lebanon +961</option>
+                                                <option value="266">Lesotho +266</option>
+                                                <option value="231">Liberia +231</option>
+                                                <option value="218">Libyan Arab Jamahiriya +218</option>
+                                                <option value="423">Liechtenstein +423</option>
+                                                <option value="370">Lithuania +370</option>
+                                                <option value="352">Luxembourg +352</option>
+                                                <option value="853">Macao +853</option>
+                                                <option value="389">Macedonia, the Former Yugoslav Republic of +389</option>
+                                                <option value="261">Madagascar +261</option>
+                                                <option value="265">Malawi +265</option>
+                                                <option value="60">Malaysia +60</option>
+                                                <option value="960">Maldives +960</option>
+                                                <option value="223">Mali +223</option>
+                                                <option value="356">Malta +356</option>
+                                                <option value="692">Marshall Islands +692</option>
+                                                <option value="596">Martinique +596</option>
+                                                <option value="222">Mauritania +222</option>
+                                                <option value="230">Mauritius +230</option>
+                                                <option value="262">Mayotte +262</option>
+                                                <option value="52">Mexico +52</option>
+                                                <option value="691">Micronesia, Federated States of +691</option>
+                                                <option value="373">Moldova, Republic of +373</option>
+                                                <option value="377">Monaco +377</option>
+                                                <option value="976">Mongolia +976</option>
+                                                <option value="382">Montenegro +382</option>
+                                                <option value="1664">Montserrat +1664</option>
+                                                <option value="212">Morocco +212</option>
+                                                <option value="258">Mozambique +258</option>
+                                                <option value="95">Myanmar +95</option>
+                                                <option value="264">Namibia +264</option>
+                                                <option value="674">Nauru +674</option>
+                                                <option value="977">Nepal +977</option>
+                                                <option value="31">Netherlands +31</option>
+                                                <option value="599">Netherlands Antilles +599</option>
+                                                <option value="687">New Caledonia +687</option>
+                                                <option value="64">New Zealand +64</option>
+                                                <option value="505">Nicaragua +505</option>
+                                                <option value="227">Niger +227</option>
+                                                <option value="234">Nigeria +234</option>
+                                                <option value="683">Niue +683</option>
+                                                <option value="672">Norfolk Island +672</option>
+                                                <option value="1670">Northern Mariana Islands +1670</option>
+                                                <option value="47">Norway +47</option>
+                                                <option value="968">Oman +968</option>
+                                                <option value="92">Pakistan +92</option>
+                                                <option value="680">Palau +680</option>
+                                                <option value="970">Palestinian Territory, Occupied +970</option>
+                                                <option value="507">Panama +507</option>
+                                                <option value="675">Papua New Guinea +675</option>
+                                                <option value="595">Paraguay +595</option>
+                                                <option value="51">Peru +51</option>
+                                                <option value="63">Philippines +63</option>
+                                                <option value="64">Pitcairn +64</option>
+                                                <option value="48">Poland +48</option>
+                                                <option value="351">Portugal +351</option>
+                                                <option value="1787">Puerto Rico +1787</option>
+                                                <option value="974">Qatar +974</option>
+                                                <option value="262">Reunion +262</option>
+                                                <option value="40">Romania +40</option>
+                                                <option value="7">Russian Federation +7</option>
+                                                <option value="250">Rwanda +250</option>
+                                                <option value="590">Saint Barthelemy +590</option>
+                                                <option value="290">Saint Helena +290</option>
+                                                <option value="1869">Saint Kitts and Nevis +1869</option>
+                                                <option value="1758">Saint Lucia +1758</option>
+                                                <option value="590">Saint Martin +590</option>
+                                                <option value="508">Saint Pierre and Miquelon +508</option>
+                                                <option value="1784">Saint Vincent and the Grenadines +1784</option>
+                                                <option value="684">Samoa +684</option>
+                                                <option value="378">San Marino +378</option>
+                                                <option value="239">Sao Tome and Principe +239</option>
+                                                <option value="966">Saudi Arabia +966</option>
+                                                <option value="221">Senegal +221</option>
+                                                <option value="381">Serbia +381</option>
+                                                <option value="381">Serbia and Montenegro +381</option>
+                                                <option value="248">Seychelles +248</option>
+                                                <option value="232">Sierra Leone +232</option>
+                                                <option value="65">Singapore +65</option>
+                                                <option value="721">Sint Maarten +721</option>
+                                                <option value="421">Slovakia +421</option>
+                                                <option value="386">Slovenia +386</option>
+                                                <option value="677">Solomon Islands +677</option>
+                                                <option value="252">Somalia +252</option>
+                                                <option value="27">South Africa +27</option>
+                                                <option value="500">South Georgia and the South Sandwich Islands +500</option>
+                                                <option value="211">South Sudan +211</option>
+                                                <option value="34">Spain +34</option>
+                                                <option value="94">Sri Lanka +94</option>
+                                                <option value="249">Sudan +249</option>
+                                                <option value="597">Suriname +597</option>
+                                                <option value="47">Svalbard and Jan Mayen +47</option>
+                                                <option value="268">Swaziland +268</option>
+                                                <option value="46">Sweden +46</option>
+                                                <option value="41">Switzerland +41</option>
+                                                <option value="963">Syrian Arab Republic +963</option>
+                                                <option value="886">Taiwan, Province of China +886</option>
+                                                <option value="992">Tajikistan +992</option>
+                                                <option value="255">Tanzania, United Republic of +255</option>
+                                                <option value="66">Thailand +66</option>
+                                                <option value="670">Timor-Leste +670</option>
+                                                <option value="228">Togo +228</option>
+                                                <option value="690">Tokelau +690</option>
+                                                <option value="676">Tonga +676</option>
+                                                <option value="1868">Trinidad and Tobago +1868</option>
+                                                <option value="216">Tunisia +216</option>
+                                                <option value="90">Turkey +90</option>
+                                                <option value="7370">Turkmenistan +7370</option>
+                                                <option value="1649">Turks and Caicos Islands +1649</option>
+                                                <option value="688">Tuvalu +688</option>
+                                                <option value="256">Uganda +256</option>
+                                                <option value="380">Ukraine +380</option>
+                                                <option value="971">United Arab Emirates +971</option>
+                                                <option value="44">United Kingdom +44</option>
+                                                <option value="1">United States +1</option>
+                                                <option value="1">United States Minor Outlying Islands +1</option>
+                                                <option value="598">Uruguay +598</option>
+                                                <option value="998">Uzbekistan +998</option>
+                                                <option value="678">Vanuatu +678</option>
+                                                <option value="58">Venezuela +58</option>
+                                                <option value="84">Viet Nam +84</option>
+                                                <option value="1284">Virgin Islands, British +1284</option>
+                                                <option value="1340">Virgin Islands, U.s. +1340</option>
+                                                <option value="681">Wallis and Futuna +681</option>
+                                                <option value="212">Western Sahara +212</option>
+                                                <option value="967">Yemen +967</option>
+                                                <option value="260">Zambia +260</option>
+                                                <option value="263">Zimbabwe +263</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Phone Number" %}</label>
+                                            {{ booking_form.contact_phone }}
+                                            {% if booking_form.contact_phone.errors %}
+                                            <div class="text-danger fs-12 mt-1">
+                                                {% for error in booking_form.contact_phone.errors %}{{ error }}{% endfor %}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Special Requirements (Optional)" %}</label>
+                                            {{ booking_form.special_requirements }}
+                                            {% if booking_form.special_requirements.errors %}
+                                            <div class="text-danger fs-12 mt-1">
+                                                {% for error in booking_form.special_requirements.errors %}{{ error }}{% endfor %}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Pickup Location (Optional)" %}</label>
+                                            {{ booking_form.pickup_location }}
+                                            {% if booking_form.pickup_location.errors %}
+                                            <div class="text-danger fs-12 mt-1">
+                                                {% for error in booking_form.pickup_location.errors %}{{ error }}{% endfor %}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Price Summary -->
+                            <div class="card shadow-none mb-4 bg-light border" id="priceSummary" style="display: none;">
+                                <div class="card-body p-3">
+                                    <h6 class="mb-3">{% translate "Price Summary" %}</h6>
+                                    <div id="priceBreakdown"></div>
+                                </div>
+                            </div>
+
+                            <div class="modal-footer px-0 pb-0">
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">{% translate "Close" %}</button>
+                                <button type="submit" class="btn btn-primary btn-lg fs-14" id="bookNowBtn">
+                                    <i class="isax isax-calendar-add me-2"></i>{% translate "Book Now" %}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div class="modal fade" id="add_review">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header d-flex align-items-center justify-content-between">
+                    <h5>{% translate "Write a Review" %}</h5>
+                    <a href="#" data-bs-dismiss="modal" aria-label="Close">
+                        <i class="ti ti-x fs-16"></i>
+                    </a>
+                </div>
+                <form action="{% url 'tour_detail' tour.id %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="submit_review">
+                    <div class="modal-body pb-0">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label class="form-label">{% translate "Your Rating" %} <span class="text-danger">*</span></label>
+                                    <div class="selection-wrap">
+                                        <div class="d-inline-block">
+                                                <div class="rating-selction">
+                                                    {% for i in "54321" %}
+                                                    <input type="radio" name="overall_rating" value="{{ i }}" id="rating{{ i }}">
+                                                    <label for="rating{{ i }}"><i class="fa-solid fa-star"></i></label>
+                                                    {% endfor %}
+                                                </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label class="form-label">{% translate "Review Title" %} <span class="text-danger">*</span></label>
+                                    {{ review_form.title }}
+                                </div>
+                            </div> -->
+                            <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label class="form-label">{% translate "Write Your Review" %} <span class="text-danger">*</span></label>
+                                    {{ review_form.review }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <div class="d-flex align-items-center justify-content-end m-0">
+                            {% if user.is_authenticated %}
+                            <button type="submit" class="btn btn-primary btn-md"><i class="isax isax-edit-2 me-1"></i>{% translate "Submit Review" %}</button>
+                            {% else %}
+                            <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-primary btn-md">
+                                {% translate "Login to Review" %}
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- /Review Modal -->
+
+<script>
+// Initialize global variables for JavaScript
+    // Safe parsing of pricing data
+    var rawPricing = "{{ pricing_options_json|escapejs }}";
+    if (rawPricing === "None" || rawPricing === "" || rawPricing === "null") {
+        window.tourPricingData = [];
+    } else {
+        try {
+            window.tourPricingData = JSON.parse(rawPricing);
+        } catch (e) {
+            console.warn("Error parsing pricing_options_json:", e);
+            window.tourPricingData = [];
+        }
+    }
+window.tourBasePrice = parseFloat("{{ tour.base_price|stringformat:'f'|default:0 }}");
+window.tourCurrency = "{{ tour.currency|default:'DKK' }}";
+window.tourMinParticipants = {% if tour.min_participants %}{{ tour.min_participants }}{% else %}null{% endif %};
+window.tourMaxParticipants = {% if tour.max_participants %}{{ tour.max_participants }}{% else %}null{% endif %};
+</script>
+
+<script>
+// Pricing data from Django context
+const pricingData = window.tourPricingData;
+const basePrice = window.tourBasePrice;
+const currency = window.tourCurrency;
+
+let participantCount = 0;
+let currentDiscount = 0;
+let currentDiscountType = '';
+let appliedCouponCode = '';
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Add participant button
+    document.getElementById('addParticipant').addEventListener('click', function() {
+        addParticipantForm();
+        hideNoParticipantsMessage();
+    });
+
+    // Form validation and submission
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+        const participants = collectParticipantsData();
+
+        if (participants.length === 0) {
+            e.preventDefault();
+            alert('Please add at least one participant.');
+            return;
+        }
+
+        // Tour participants validation
+        if (window.tourMinParticipants && participants.length < window.tourMinParticipants) {
+            e.preventDefault();
+            alert(`This tour requires at least ${window.tourMinParticipants} participants. Currently you have added ${participants.length}.`);
+            return;
+        }
+
+        if (window.tourMaxParticipants && participants.length > window.tourMaxParticipants) {
+            e.preventDefault();
+            alert(`This tour allows a maximum of ${window.tourMaxParticipants} participants. Currently you have added ${participants.length}.`);
+            return;
+        }
+
+        // Check required fields
+        let hasErrors = false;
+        participants.forEach((participant, index) => {
+            if (!participant.first_name || !participant.last_name) {
+                hasErrors = true;
+                alert(`Please fill in the name for Participant ${index + 1}`);
+            }
+        });
+
+        if (hasErrors) {
+            e.preventDefault();
+            return;
+        }
+
+        // Update the hidden field with participant data
+        document.getElementById('participantsData').value = JSON.stringify(participants);
+    });
+
+    // Coupon validation logic
+    const applyCouponBtn = document.getElementById('applyCouponBtn');
+    if (applyCouponBtn) {
+        applyCouponBtn.addEventListener('click', function() {
+            const couponInput = document.querySelector('input[name="coupon_code"]');
+            if (!couponInput) return;
+            
+            const code = couponInput.value.trim();
+            const messageEl = document.getElementById('couponMessage');
+            
+            if (!code) {
+                currentDiscount = 0;
+                appliedCouponCode = '';
+                currentDiscountType = '';
+                messageEl.textContent = "{% translate 'Please enter a coupon code.' %}";
+                messageEl.className = 'fs-12 text-danger mb-0 mt-2';
+                updatePricing();
+                return;
+            }
+            
+            // disable button during fetch
+            applyCouponBtn.disabled = true;
+            
+            fetch(`/validate-coupon/?code=${encodeURIComponent(code)}&tour_id={{ tour.id }}`)
+                .then(response => response.json())
+                .then(data => {
+                    applyCouponBtn.disabled = false;
+                    if (data.valid) {
+                        currentDiscount = data.discount_value;
+                        currentDiscountType = data.discount_type;
+                        appliedCouponCode = code;
+                        
+                        let discountText = data.discount_type === 'percentage' ? `${data.discount_value}% off` : `${currency} ${data.discount_value} off`;
+                        messageEl.textContent = `{% translate 'Coupon applied successfully!' %} ${discountText}`;
+                        messageEl.className = 'fs-12 text-success mb-0 mt-2';
+                        updatePricing();
+                    } else {
+                        currentDiscount = 0;
+                        appliedCouponCode = '';
+                        currentDiscountType = '';
+                        messageEl.textContent = data.message || "{% translate 'Invalid or expired coupon code.' %}";
+                        messageEl.className = 'fs-12 text-danger mb-0 mt-2';
+                        updatePricing();
+                    }
+                })
+                .catch(error => {
+                    applyCouponBtn.disabled = false;
+                    console.error('Error applying coupon:', error);
+                    messageEl.textContent = "{% translate 'Error applying coupon. Please try again.' %}";
+                    messageEl.className = 'fs-12 text-danger mb-0 mt-2';
+                });
+        });
+    }
+
+    // Reset coupon if user types
+    const couponInput = document.querySelector('input[name="coupon_code"]');
+    if (couponInput) {
+        couponInput.addEventListener('input', function() {
+            const messageEl = document.getElementById('couponMessage');
+            if (this.value.trim().toUpperCase() !== appliedCouponCode.toUpperCase() && appliedCouponCode !== '') {
+                currentDiscount = 0;
+                appliedCouponCode = '';
+                currentDiscountType = '';
+                messageEl.textContent = "{% translate 'Unapplied previous coupon. Click Apply to use the new code.' %}";
+                messageEl.className = 'fs-12 text-warning mb-0 mt-2';
+                updatePricing();
+            }
+        });
+    }
+
+    // Initialize with one participant
+    //addParticipantForm();
+    const minParticipants = window.tourMinParticipants || 1;
+    for (let i = 0; i < minParticipants; i++) {
+        addParticipantForm();
+    }
+});
+
+function generateParticipantTypeOptions(selectedType) {
+    if (!pricingData || pricingData.length === 0) {
+        return `<option value="adult" ${!selectedType || selectedType === 'adult' ? 'selected' : ''}>Adult</option>`;
+    }
+
+    // Filter unique participant types or handle them as they are
+    // We'll create a Map to keep unique types if they have different age ranges
+    const uniqueTypes = new Map();
+    pricingData.forEach(p => {
+        if (!uniqueTypes.has(p.participant_type)) {
+            uniqueTypes.set(p.participant_type, p);
+        }
+    });
+
+    let options = '';
+    uniqueTypes.forEach((p, type) => {
+        const label = type.charAt(0).toUpperCase() + type.slice(1);
+        const selected = type === selectedType ? 'selected' : '';
+        options += `<option value="${type}" ${selected}>${label}</option>`;
+    });
+
+    if (uniqueTypes.size === 0) {
+        return `<option value="adult" selected>Adult</option>`;
+    }
+
+    return options;
+}
+
+function addParticipantForm(data = {}) {
+    participantCount++;
+    const participantId = `participant-${participantCount}`;
+
+    const participantHtml = `
+        <div class="participant-item card border mb-3" id="${participantId}">
+            <div class="card-header d-flex justify-content-between align-items-center bg-light">
+                <h6 class="mb-0">Participant #${participantCount}</h6>
+                ${participantCount > 1 ? `
+                <button type="button" class="btn btn-sm btn-danger remove-participant" data-id="${participantId}">
+                    <i class="isax isax-trash"></i>
+                </button>
+                ` : ''}
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Participant Type *</label>
+                        <select class="form-select participant-type" name="type_${participantCount}" required>
+                            ${generateParticipantTypeOptions(data.participant_type)}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Price</label>
+                        <input type="number" class="form-control participant-price" name="price_${participantCount}"
+                               value="${data.price || calculateParticipantPrice(data.participant_type || 'adult', data.age)}" step="0.01" readonly>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">First Name *</label>
+                        <input type="text" class="form-control" name="first_name_${participantCount}"
+                               value="${data.first_name || ''}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Last Name *</label>
+                        <input type="text" class="form-control" name="last_name_${participantCount}"
+                               value="${data.last_name || ''}" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Age</label>
+                        <input type="number" class="form-control" name="age_${participantCount}"
+                               value="${data.age || '1'}" min="0" max="100">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" name="email_${participantCount}"
+                               value="${data.email || ''}" placeholder="Optional">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Phone</label>
+                        <input type="text" class="form-control" name="phone_${participantCount}"
+                               value="${data.phone || ''}" placeholder="Optional">
+                    </div>
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">Special Requirements</label>
+                        <textarea class="form-control" name="special_requirements_${participantCount}" rows="2"
+                                  placeholder="Any dietary requirements, accessibility needs, etc.">${data.special_requirements || ''}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.getElementById('participantsList').insertAdjacentHTML('beforeend', participantHtml);
+
+    // Add event listeners
+    const typeSelect = document.querySelector(`#${participantId} .participant-type`);
+    typeSelect.addEventListener('change', function() {
+        updateParticipantPrice(participantId);
+    });
+
+    const removeBtn = document.querySelector(`#${participantId} .remove-participant`);
+    if (removeBtn) {
+        removeBtn.addEventListener('click', function() {
+            document.getElementById(participantId).remove();
+            updatePricing();
+            checkParticipantsCount();
+        });
+    }
+
+    // Add input listeners for real-time updates
+    const inputs = document.querySelectorAll(`#${participantId} input, #${participantId} select, #${participantId} textarea`);
+    inputs.forEach(input => {
+        input.addEventListener('input', updatePricing);
+    });
+
+    updateParticipantPrice(participantId);
+    updatePricing();
+}
+
+function updateParticipantPrice(participantId) {
+    const participantDiv = document.getElementById(participantId);
+    const type = participantDiv.querySelector('.participant-type').value;
+    const age = parseInt(participantDiv.querySelector('[name*="age_"]').value) || null;
+    const priceInput = participantDiv.querySelector('.participant-price');
+
+    const price = calculateParticipantPrice(type, age);
+    priceInput.value = price.toFixed(2);
+}
+
+function calculateParticipantPrice(type, age) {
+    // Find appropriate pricing from Django context
+    if (pricingData && Array.isArray(pricingData) && pricingData.length > 0) {
+        // Try age-based pricing first
+        // if (age !== null && age !== undefined && !isNaN(age)) {
+        //     const agePricing = pricingData.find(p =>
+        //         p.min_age !== null && p.max_age !== null &&
+        //         age >= p.min_age && age <= p.max_age
+        //     );
+        //     if (agePricing) return parseFloat(agePricing.price);
+        // }
+
+        // Fallback to type-based pricing
+        const typePricing = pricingData.find(p => p.participant_type === type);
+        if (typePricing) return parseFloat(typePricing.price);
+    }
+
+    // Fallback to base price
+    return parseFloat(basePrice) || 0;
+}
+
+function collectParticipantsData() {
+    const participants = [];
+    const participantDivs = document.querySelectorAll('.participant-item');
+
+    participantDivs.forEach((div) => {
+        const type = div.querySelector('.participant-type').value;
+        const ageInput = div.querySelector('[name^="age_"]');
+        const age = parseInt(ageInput.value) || null;
+        const price = calculateParticipantPrice(type, age);
+        
+        // Sync the individual price field in the DOM
+        div.querySelector('.participant-price').value = price.toFixed(2);
+
+        participants.push({
+            type: type,
+            first_name: div.querySelector('[name^="first_name_"]').value,
+            last_name: div.querySelector('[name^="last_name_"]').value,
+            age: ageInput.value,
+            email: div.querySelector('[name^="email_"]').value,
+            phone: div.querySelector('[name^="phone_"]').value,
+            special_requirements: div.querySelector('[name^="special_requirements_"]').value,
+            price: price.toFixed(2)
+        });
+    });
+
+    return participants;
+}
+
+function updatePricing() {
+    const participants = collectParticipantsData();
+    if (!participants.length) {
+        hidePriceSummary();
+        return;
+    }
+
+    let subtotal = 0;
+    const breakdown = [];
+
+    participants.forEach((participant, index) => {
+        const price = parseFloat(participant.price) || 0;
+        subtotal += price;
+        breakdown.push({
+            type: participant.type,
+            name: `${participant.first_name || 'Participant'} ${participant.last_name || index + 1}`,
+            price: price
+        });
+    });
+
+    // Handle discount amount calculation
+    let discountAmount = 0;
+    if (currentDiscountType === 'percentage') {
+        discountAmount = subtotal * (currentDiscount / 100);
+        // We could also check max_discount here if we pass it correctly
+    } else if (currentDiscountType === 'fixed_amount') {
+        discountAmount = Math.min(currentDiscount, subtotal);
+    }
+    
+    // Calculate subtotal after discount
+    const discountedSubtotal = subtotal - discountAmount;
+
+    // Calculate tax (25% for Denmark) on the discounted subtotal
+    const taxRate = 0.25;
+    // const tax = discountedSubtotal * taxRate;
+    const tax = 0;
+    const total = discountedSubtotal + tax;
+
+    showPriceSummary(breakdown, subtotal, discountAmount, tax, total);
+}
+
+function showPriceSummary(breakdown, subtotal, discountAmount, tax, total) {
+    const container = document.getElementById('priceSummary');
+    const breakdownContainer = document.getElementById('priceBreakdown');
+
+    let html = '<div class="price-breakdown">';
+    breakdown.forEach(item => {
+        html += `<div class="d-flex justify-content-between mb-2">
+            <span>${item.name} (${item.type})</span>
+            <span>${currency} ${item.price.toFixed(2)}</span>
+        </div>`;
+    });
+
+    html += `<hr class="my-2">
+        <div class="d-flex justify-content-between mb-2">
+            <span>{% translate 'Subtotal' %}</span>
+            <strong>${currency} ${subtotal.toFixed(2)}</strong>
+        </div>`;
+        
+    if (discountAmount > 0) {
+        html += `<div class="d-flex justify-content-between mb-2 text-success">
+            <span>{% translate 'Discount' %}</span>
+            <span>- ${currency} ${discountAmount.toFixed(2)}</span>
+        </div>`;
+    }
+
+    if (tax > 0) {
+        html += `<div class="d-flex justify-content-between mb-2">
+                <span>{% translate 'Tax' %} (25%)</span>
+                <span>${currency} ${tax.toFixed(2)}</span>
+            </div>
+            <hr class="my-2">
+            <div class="d-flex justify-content-between">
+                <strong>{% translate 'Total' %}</strong>
+                <strong class="text-primary">${currency} ${total.toFixed(2)}</strong>
+        </div>`;
+    }
+
+    html += `</div>`;
+
+    breakdownContainer.innerHTML = html;
+    container.style.display = 'block';
+}
+
+function hidePriceSummary() {
+    document.getElementById('priceSummary').style.display = 'none';
+}
+
+function hideNoParticipantsMessage() {
+    const message = document.getElementById('noParticipantsMessage');
+    if (message) {
+        message.style.display = 'none';
+    }
+}
+
+function checkParticipantsCount() {
+    const participantDivs = document.querySelectorAll('.participant-item');
+    if (participantDivs.length === 0) {
+        const message = document.getElementById('noParticipantsMessage');
+        if (message) {
+            message.style.display = 'block';
+        }
+        hidePriceSummary();
+    }
+}
+</script>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const basePrice = window.tourBasePrice; // Defined earlier in the file
+        const container = document.getElementById('tourConvertedPrices');
+        
+        if (basePrice && basePrice > 0 && container) {
+            const targets = ['EUR', 'DKK', 'GBP', 'CAD', 'AUD','BDT'];
+            
+            // Show loading state
+            container.style.display = 'block';
+            container.innerHTML = '<small class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Loading rates...</small>';
+            
+            fetch('https://cdn.moneyconvert.net/api/latest.json')
+                .then(r => r.json())
+                .then(data => {
+                    if(data && data.rates && data.rates.USD) {
+                        const dkkRate = data.rates.USD;
+                        let html = '<p class="fs-12 fw-medium text-muted mb-1">Approximate Prices:</p><ul class="list-unstyled mb-0 fs-13">';
+                        
+                        targets.forEach(curr => {
+                            if(data.rates[curr]) {
+                                const val = (basePrice / dkkRate) * data.rates[curr];
+                                html += `<li class="d-flex justify-content-between text-muted">
+                                    <span>${curr}</span>
+                                    <span class="fw-medium text-dark">${Math.round(val)}</span>
+                                </li>`;
+                            }
+                        });
+                        
+                        html += '</ul>';
+                        container.innerHTML = html;
+                    } else {
+                        container.style.display = 'none';
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    container.style.display = 'none'; // Hide on error
+                });
+        }
+    });
+</script>
+
+<script>
+    {% if booking_error or non_form_errors or booking_form.errors %}
+    document.addEventListener('DOMContentLoaded', function() {
+        var myModal = new bootstrap.Modal(document.getElementById('tourBookingModal'));
+        myModal.show();
+    });
+    {% endif %}
+</script>
+{% endblock %}

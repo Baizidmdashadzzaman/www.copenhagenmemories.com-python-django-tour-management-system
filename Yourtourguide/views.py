@@ -1238,6 +1238,9 @@ def tour_detail(request, tour_id):
         'pricing_options': tour.pricing_options.filter(is_active=True),
         'pricing_options_json': pricing_options_json,
         'schedules': tour.schedules.filter(status='available').order_by('date', 'start_time')[:10],
+        'blockout_dates': tour.blackout_dates.select_related(
+            'tour_time_slot__time_slot'
+        ).order_by('start_date'),
         'booking_form': booking_form,
         'booking_success': booking_success,
         'booking_error': booking_error,
@@ -1247,6 +1250,7 @@ def tour_detail(request, tour_id):
         'avg_rating': avg_rating,
         'total_reviews': total_reviews,
         'review_form': review_form,
+        'today': timezone.localdate(),
     }
 
     return render(request, 'frontend/pages/tour/tour_detail.html', context)

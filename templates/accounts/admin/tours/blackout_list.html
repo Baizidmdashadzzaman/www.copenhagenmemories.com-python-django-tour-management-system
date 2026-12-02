@@ -19,6 +19,7 @@
                         <th>Start Date</th>
                         <th>End Date</th>
                         <th>Reason</th>
+                        <th>Time slot</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -28,6 +29,7 @@
                         <td>{{ blackout.start_date }}</td>
                         <td>{{ blackout.end_date }}</td>
                         <td>{{ blackout.reason|default:"-" }}</td>
+                        <td>{{ blackout.tour_time_slot.time_slot.name|default:"-" }}</td>
                         <td>
                             <div class="dropdown">
                                 <button type="button" class="btn p-0 dropdown-toggle hide-arrow"
@@ -48,7 +50,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4" class="text-center py-4">
+                        <td colspan="5" class="text-center py-4">
                             <div class="text-muted">No blackout dates found.</div>
                         </td>
                     </tr>

@@ -702,7 +702,7 @@ def tour_schedule_delete(request, tour_id, schedule_id):
 @permission_required_with_message('accounts.view_tourblackoutdate')
 def tour_blackout_list(request, tour_id):
     tour = get_object_or_404(Tour, pk=tour_id)
-    blackout_dates = tour.blackout_dates.all().order_by('start_date')
+    blackout_dates = tour.blackout_dates.select_related('tour_time_slot__time_slot').order_by('start_date')
     return render(request, 'accounts/admin/tours/blackout_list.html', {'tour': tour, 'blackout_dates': blackout_dates})
 
 @login_required
@@ -711,7 +711,7 @@ def tour_blackout_list(request, tour_id):
 def tour_blackout_create(request, tour_id):
     tour = get_object_or_404(Tour, pk=tour_id)
     if request.method == 'POST':
-        form = TourBlackoutDateForm(request.POST)
+        form = TourBlackoutDateForm(request.POST, tour=tour)
         if form.is_valid():
             blackout = form.save(commit=False)
             blackout.tour = tour
@@ -719,7 +719,7 @@ def tour_blackout_create(request, tour_id):
             messages.success(request, 'Blackout date added successfully!')
             return redirect('tour_blackout_list', tour_id=tour_id)
     else:
-        form = TourBlackoutDateForm()
+        form = TourBlackoutDateForm(tour=tour)
     return render(request, 'accounts/admin/tours/blackout_form.html', {'form': form, 'tour': tour, 'title': 'Add Blackout Date'})
 
 @login_required
@@ -729,13 +729,13 @@ def tour_blackout_edit(request, tour_id, blackout_id):
     tour = get_object_or_404(Tour, pk=tour_id)
     blackout = get_object_or_404(TourBlackoutDate, pk=blackout_id, tour=tour)
     if request.method == 'POST':
-        form = TourBlackoutDateForm(request.POST, instance=blackout)
+        form = TourBlackoutDateForm(request.POST, instance=blackout, tour=tour)
         if form.is_valid():
             form.save()
             messages.success(request, 'Blackout date updated successfully!')
             return redirect('tour_blackout_list', tour_id=tour_id)
     else:
-        form = TourBlackoutDateForm(instance=blackout)
+        form = TourBlackoutDateForm(instance=blackout, tour=tour)
     return render(request, 'accounts/admin/tours/blackout_form.html', {'form': form, 'tour': tour, 'blackout': blackout, 'title': 'Edit Blackout Date'})
 
 @login_required

@@ -38,6 +38,14 @@
                                 <div class="text-danger small">{{ form.reason.errors.0 }}</div>
                                 {% endif %}
                             </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Time Slot</label>
+                                {{ form.tour_time_slot }}
+                                {% if form.tour_time_slot.errors %}
+                                <div class="text-danger small">{{ form.tour_time_slot.errors.0 }}</div>
+                                {% endif %}
+                            </div>
                         </div>
 
                         <div class="mt-3">
