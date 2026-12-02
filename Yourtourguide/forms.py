@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from accounts.models import Booking, BookingParticipant, Tour, Customer, TourPricing, TourSchedule, TourReview, SouvenirOrder, TourTimeSlot
 from decimal import Decimal
 import json
@@ -158,24 +159,24 @@ class FrontendBookingForm(forms.ModelForm):
         else:
             self.fields['tour'].queryset = Tour.objects.filter(status='active')
 
-    def clean_tour_date(self):
-        tour_date = self.cleaned_data.get('tour_date')
-        if tour_date and self.tour:
-            # Check if the date is in blackout dates
-            from accounts.models import TourBlackoutDate
-            blackout_dates = TourBlackoutDate.objects.filter(
-                tour=self.tour
-            ).filter(
-                start_date__lte=tour_date,
-                end_date__gte=tour_date
-            )
-            if blackout_dates.exists():
-                raise ValidationError("This date is not available for booking.")
-
-        return tour_date
-
     def clean(self):
         cleaned_data = super().clean()
+        tour_date = cleaned_data.get('tour_date')
+        tour_time_slot = cleaned_data.get('tour_time_slot')
+        if tour_date and tour_time_slot and self.tour:
+            from accounts.models import TourBlackoutDate
+            is_blocked = TourBlackoutDate.objects.filter(
+                tour=self.tour,
+                start_date__lte=tour_date,
+                end_date__gte=tour_date
+            ).filter(
+                Q(tour_time_slot__isnull=True) | Q(tour_time_slot=tour_time_slot)
+            ).exists()
+            if is_blocked:
+                self.add_error('tour_date', ValidationError(
+                    "This date and time slot are not available for booking."
+                ))
+
         participants_data = self.data.get('participants_data')
 
         if not participants_data:

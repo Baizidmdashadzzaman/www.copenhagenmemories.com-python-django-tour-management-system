@@ -1,3 +1,4 @@
+from datetime import date
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth.models import User
@@ -121,6 +122,18 @@ class BookingTimeslotTests(TestCase):
         self.timeslot = TimeSlot.objects.create(name="10:00 - 12:30", status="active")
         self.tour_timeslot = TourTimeSlot.objects.create(tour=self.tour, time_slot=self.timeslot)
 
+    def _frontend_booking_form(self, time_slot):
+        from Yourtourguide.forms import FrontendBookingForm
+        return FrontendBookingForm({
+            'tour': self.tour.id,
+            'tour_date': '2030-06-15',
+            'tour_time_slot': time_slot.id,
+            'contact_name': 'Test Guest',
+            'contact_email': 'guest@example.com',
+            'contact_phone': '1234567890',
+            'participants_data': '[{}]',
+        }, tour=self.tour)
+
     def test_get_tour_timeslots_api(self):
         url = reverse('get_tour_timeslots_api', kwargs={'tour_id': self.tour.id})
         response = self.client.get(url)
@@ -140,3 +153,21 @@ class BookingTimeslotTests(TestCase):
         form = BookingForm(data={'tour': self.tour.id})
         choices = form.fields['tour_time_slot'].choices
         self.assertEqual(choices, [('', 'Select Time Slot'), ("10:00 - 12:30", "10:00 - 12:30")])
+
+    def test_booking_blackout_only_blocks_assigned_time_slot(self):
+        from accounts.models import TimeSlot, TourTimeSlot, TourBlackoutDate
+        other_time_slot = TimeSlot.objects.create(name="13:00 - 15:30", status="active")
+        blocked_time_slot = TourTimeSlot.objects.create(tour=self.tour, time_slot=other_time_slot)
+        TourBlackoutDate.objects.create(
+            tour=self.tour,
+            tour_time_slot=blocked_time_slot,
+            start_date=date(2030, 6, 15),
+            end_date=date(2030, 6, 15),
+        )
+
+        available_form = self._frontend_booking_form(self.tour_timeslot)
+        self.assertTrue(available_form.is_valid(), available_form.errors)
+
+        blocked_form = self._frontend_booking_form(blocked_time_slot)
+        self.assertFalse(blocked_form.is_valid())
+        self.assertIn('tour_date', blocked_form.errors)

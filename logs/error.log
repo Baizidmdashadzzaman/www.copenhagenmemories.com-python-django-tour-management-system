@@ -1167,3 +1167,27 @@ Traceback (most recent call last):
   File "C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\project\www.copenhagenmemories.com-python-django-tour-management-system\venv\Lib\site-packages\django\middleware\common.py", line 87, in get_full_path_with_slash
     raise RuntimeError(
 RuntimeError: You called this URL via POST, but the URL doesn't end in a slash and you have APPEND_SLASH set. Django can't redirect to the slash URL while maintaining POST data. Change your form to point to 127.0.0.1:8000/api/bookings/ (note the trailing slash), or set APPEND_SLASH=False in your Django settings.
+Internal Server Error: /tour-detail/copenhagen-guided-boat-and-bike-tour-with-christiania-visit-11/
+Traceback (most recent call last):
+  File "C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\project\www.copenhagenmemories.com-python-django-tour-management-system\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\project\www.copenhagenmemories.com-python-django-tour-management-system\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\project\www.copenhagenmemories.com-python-django-tour-management-system\Yourtourguide\views.py", line 1253, in tour_detail
+    'blockout_dates': blockout_dates,
+                      ^^^^^^^^^^^^^^
+NameError: name 'blockout_dates' is not defined
+Internal Server Error: /tour-detail/copenhagen-guided-boat-and-bike-tour-with-christiania-visit-11/
+Traceback (most recent call last):
+  File "C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\project\www.copenhagenmemories.com-python-django-tour-management-system\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\project\www.copenhagenmemories.com-python-django-tour-management-system\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\project\www.copenhagenmemories.com-python-django-tour-management-system\Yourtourguide\views.py", line 1253, in tour_detail
+    'blockout_dates': blockout_dates,
+                      ^^^^^^^^^^^^^^
+NameError: name 'blockout_dates' is not defined
