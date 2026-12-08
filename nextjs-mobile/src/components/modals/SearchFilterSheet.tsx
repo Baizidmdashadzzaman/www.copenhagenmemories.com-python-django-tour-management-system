@@ -30,7 +30,7 @@ export default function SearchFilterSheet({
           setCategories(res.categories);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   if (!isOpen) return null;
@@ -87,11 +87,10 @@ export default function SearchFilterSheet({
             <button
               type="button"
               onClick={() => setSelectedCat('all')}
-              className={`p-2.5 text-xs font-semibold rounded-xl border flex items-center justify-between transition ${
-                selectedCat === 'all'
-                  ? 'border-brand bg-brand-50 text-brand'
-                  : 'border-slate-200 bg-white text-slate-700'
-              }`}
+              className={`p-2.5 text-xs font-semibold rounded-xl border flex items-center justify-between transition ${selectedCat === 'all'
+                ? 'border-brand bg-brand-50 text-brand'
+                : 'border-slate-200 bg-white text-slate-700'
+                }`}
             >
               <span>All Categories</span>
               {selectedCat === 'all' && <Check className="w-3.5 h-3.5" />}
@@ -101,11 +100,10 @@ export default function SearchFilterSheet({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCat(cat.slug)}
-                className={`p-2.5 text-xs font-semibold rounded-xl border flex items-center justify-between transition ${
-                  selectedCat === cat.slug
-                    ? 'border-brand bg-brand-50 text-brand'
-                    : 'border-slate-200 bg-white text-slate-700'
-                }`}
+                className={`p-2.5 text-xs font-semibold rounded-xl border flex items-center justify-between transition ${selectedCat === cat.slug
+                  ? 'border-brand bg-brand-50 text-brand'
+                  : 'border-slate-200 bg-white text-slate-700'
+                  }`}
               >
                 <span className="truncate">{cat.name}</span>
                 {selectedCat === cat.slug && <Check className="w-3.5 h-3.5 flex-shrink-0" />}
@@ -126,7 +124,7 @@ export default function SearchFilterSheet({
           <button
             type="button"
             onClick={handleApply}
-            className="flex-2 py-3 text-xs font-bold text-white bg-brand rounded-xl active:scale-95 transition shadow-sm"
+            className="flex-2 py-3 text-xs font-bold text-white bg-brand rounded-xl active:scale-95 transition shadow-sm p-5"
           >
             Apply Filters
           </button>

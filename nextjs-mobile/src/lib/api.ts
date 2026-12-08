@@ -1,4 +1,4 @@
-import { HomePageData, Tour, Bike, Souvenir, PickupLocation, BlogPost } from '@/types';
+import { HomePageData, Tour, Bike, Souvenir, PickupLocation, BlogPost, SiteConfigResponse, CmsPage } from '@/types';
 import {
   MOCK_HOME_DATA,
   MOCK_TOURS,
@@ -46,6 +46,25 @@ interface CacheEntry<T> {
 const memoryCache = new Map<string, CacheEntry<any>>();
 const inFlightRequests = new Map<string, Promise<any>>();
 const REVALIDATE_COOLDOWN_MS = 10_000; // Skip redundant network calls within 10s tab switches
+const CACHE_KEY_PREFIX = 'cph_offline_';
+
+/** Clear all cached API responses (memory + localStorage) without touching auth/cart. */
+export function clearApiCache(): void {
+  memoryCache.clear();
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(CACHE_KEY_PREFIX)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function fastHash(str: string): string {
   let h = 2166136261;
@@ -61,7 +80,7 @@ function getCachedEntry<T>(key: string): CacheEntry<T> | null {
   if (mem) return mem as CacheEntry<T>;
   if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(`cph_offline_${key}`);
+    const raw = localStorage.getItem(`${CACHE_KEY_PREFIX}${key}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || parsed.data === undefined) return null;
@@ -83,7 +102,7 @@ function saveToCache<T>(key: string, data: T, precomputedHash?: string): CacheEn
   memoryCache.set(key, entry);
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(`cph_offline_${key}`, JSON.stringify(entry));
+      localStorage.setItem(`${CACHE_KEY_PREFIX}${key}`, JSON.stringify(entry));
     } catch (err) {
       console.warn('[Cache] Storage quota or error:', err);
     }
@@ -595,4 +614,77 @@ export async function sendAiChatMessage(message: string): Promise<string> {
     return 'Try our Iconic Food by Bike tour to taste traditional smørrebrød, hot dogs, and artisan Danish pastries at Torvehallerne!';
   }
   return 'Hej! Welcome to Copenhagen Memories. I can recommend guided bike and walking tours, canal cruises, and authentic souvenirs. What would you like to explore?';
+}
+
+// 13. Site Config (DB Logo, Company Info, Email, Phone, Address, CVR)
+export function getCachedSiteConfig(): SiteConfigResponse | null {
+  return getCachedEntry<SiteConfigResponse>('site_config')?.data || null;
+}
+
+export async function fetchSiteConfig(
+  onUpdate?: (fresh: SiteConfigResponse) => void
+): Promise<SiteConfigResponse> {
+  return fetchWithSmartCache<SiteConfigResponse>(
+    'site_config',
+    async () => {
+      const res = await fetch(`${getApiBase()}/config/`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      return res.ok ? await res.json() : null;
+    },
+    {
+      settings: {
+        site_name: 'Copenhagen Memories',
+        site_email: 'contact@copenhagenmemories.com',
+        site_phone: '+4566772790',
+        site_address: 'Borgergade 30, 1300 Copenhagen'
+      }
+    },
+    onUpdate
+  );
+}
+
+// 14. CMS Static Pages (About Us, Terms, GDPR, Return Policy, Careers, etc.)
+export function getCachedPages(): CmsPage[] | null {
+  return getCachedEntry<CmsPage[]>('cms_pages')?.data || null;
+}
+
+export async function fetchPages(onUpdate?: (fresh: CmsPage[]) => void): Promise<CmsPage[]> {
+  return fetchWithSmartCache<CmsPage[]>(
+    'cms_pages',
+    async () => {
+      const res = await fetch(`${getApiBase()}/pages/`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return Array.isArray(data) ? data : data.results || [];
+    },
+    [],
+    onUpdate
+  );
+}
+
+export function getCachedPageDetail(slug: string): CmsPage | null {
+  return getCachedEntry<CmsPage>(`cms_page_${slug}`)?.data || null;
+}
+
+export async function fetchPageDetail(
+  slug: string,
+  onUpdate?: (fresh: CmsPage) => void
+): Promise<CmsPage | null> {
+  return fetchWithSmartCache<CmsPage | null>(
+    `cms_page_${slug}`,
+    async () => {
+      const res = await fetch(`${getApiBase()}/pages/${slug}/`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      return res.ok ? await res.json() : null;
+    },
+    null,
+    onUpdate
+  );
 }

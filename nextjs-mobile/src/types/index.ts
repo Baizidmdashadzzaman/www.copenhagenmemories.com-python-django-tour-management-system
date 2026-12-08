@@ -327,3 +327,41 @@ export interface HomePageData {
   faqs: FAQ[];
   team_members?: TeamMember[];
 }
+
+export interface SiteSettings {
+  id?: number;
+  site_name?: string;
+  site_logo?: string | null;
+  site_logo_dark?: string | null;
+  site_favicon?: string | null;
+  site_email?: string;
+  site_phone?: string;
+  site_address?: string;
+  site_description?: string;
+  cvr_number?: string;
+  shipping_charge?: string;
+  fb_link?: string;
+  x_link?: string;
+  insta_link?: string;
+  linkdin_link?: string;
+  pintrest_link?: string;
+}
+
+export interface SiteConfigResponse {
+  settings: SiteSettings;
+  menus?: any[];
+}
+
+export interface CmsPage {
+  id: number;
+  title: string;
+  title_dk?: string;
+  slug: string;
+  image?: string | null;
+  content?: string;
+  content_dk?: string;
+  meta_title?: string;
+  meta_description?: string;
+  display_section?: string;
+  is_active?: boolean;
+}

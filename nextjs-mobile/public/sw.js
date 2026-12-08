@@ -1,9 +1,10 @@
 // Copenhagen Memories PWA Service Worker
 // Enables YouTube-like App Shell instant preloading, offline caching, and stale-while-revalidate
 
-const CACHE_NAME = 'cph-memories-v1';
-const STATIC_CACHE_NAME = 'cph-memories-static-v1';
-const DATA_CACHE_NAME = 'cph-memories-data-v1';
+const SW_VERSION = new URL(self.location.href).searchParams.get('v') || 'v1';
+const CACHE_NAME = `cph-memories-${SW_VERSION}`;
+const STATIC_CACHE_NAME = `cph-memories-static-${SW_VERSION}`;
+const DATA_CACHE_NAME = `cph-memories-data-${SW_VERSION}`;
 
 // Critical app shell routes to pre-cache immediately on install
 const APP_SHELL_URLS = [

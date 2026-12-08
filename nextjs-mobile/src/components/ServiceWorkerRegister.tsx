@@ -2,6 +2,10 @@
 
 import React, { useEffect, useState } from 'react';
 import { WifiOff, Download, X } from 'lucide-react';
+import { clearApiCache } from '@/lib/api';
+
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || 'v1';
+const VERSION_STORAGE_KEY = 'cph_app_version';
 
 export default function ServiceWorkerRegister() {
   const [isOffline, setIsOffline] = useState(false);
@@ -9,17 +13,56 @@ export default function ServiceWorkerRegister() {
   const [showInstallBanner, setShowInstallBanner] = useState(false);
 
   useEffect(() => {
-    // 1. Register Service Worker
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+    if (typeof window === 'undefined') return;
+
+    // 1. Version-based cache reset (driven by NEXT_PUBLIC_APP_VERSION in .env)
+    let versionChanged = false;
+    try {
+      const prevVersion = localStorage.getItem(VERSION_STORAGE_KEY);
+      if (prevVersion !== APP_VERSION) {
+        versionChanged = Boolean(prevVersion);
+        clearApiCache();
+        if ('caches' in window) {
+          caches.keys().then((keys) => {
+            keys.forEach((key) => {
+              if (!key.endsWith(`-${APP_VERSION}`)) {
+                caches.delete(key);
+              }
+            });
+          });
+        }
+        localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    // 2. Register versioned Service Worker (/sw.js?v=...)
+    if ('serviceWorker' in navigator) {
+      let refreshing = false;
+      const onControllerChange = () => {
+        if (refreshing || !versionChanged) return;
+        refreshing = true;
+        window.location.reload();
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+
       navigator.serviceWorker
-        .register('/sw.js')
+        .register(`/sw.js?v=${encodeURIComponent(APP_VERSION)}`)
         .then((reg) => {
-          console.log('[PWA] Service Worker registered:', reg.scope);
+          reg.update().catch(() => {});
         })
         .catch((err) => {
           console.warn('[PWA] Service Worker registration failed:', err);
         });
+
+      return () => {
+        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      };
     }
+  }, []);
+
+  useEffect(() => {
 
     // 2. Track Online/Offline Status
     const handleOnline = () => setIsOffline(false);

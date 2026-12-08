@@ -16,25 +16,25 @@
       "static/chunks/main-app.js",
       "static/chunks/app/tours/page.js"
     ],
-    "/tours/[slug]/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/tours/[slug]/page.js"
-    ],
     "/bikes/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/bikes/page.js"
+    ],
+    "/souvenirs/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/souvenirs/page.js"
     ],
     "/account/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/account/page.js"
     ],
-    "/souvenirs/page": [
+    "/pages/[slug]/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/souvenirs/page.js"
+      "static/chunks/app/pages/[slug]/page.js"
     ]
   }
 }

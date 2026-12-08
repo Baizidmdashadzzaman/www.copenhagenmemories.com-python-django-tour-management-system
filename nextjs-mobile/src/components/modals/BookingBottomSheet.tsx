@@ -108,6 +108,13 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
     setFullTour(tour);
     setSubmitError('');
     setBookingResult(null);
+    setCouponCode('');
+    setCouponApplied(false);
+    setDiscountValue(0);
+    setDiscountType('');
+    setCouponError('');
+    setSelectedTime('');
+    setParticipants([]);
 
     if (tour.pricing_options === undefined || tour.time_slots === undefined) {
       setLoadingDetail(true);
@@ -178,7 +185,25 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
     ? pricingTypes
     : [{ type: 'adult', label: 'Adult', price: basePrice }];
 
-  const getParticipantPrice = (type: string): number => {
+  const getParticipantPrice = (type: string, ageStr?: string): number => {
+    const options = activeTour.pricing_options;
+    if (options && options.length > 0) {
+      const parsedAge = ageStr ? parseInt(ageStr, 10) : NaN;
+      if (!isNaN(parsedAge)) {
+        const ageMatch = options.find(
+          (p) =>
+            p.min_age !== undefined &&
+            p.max_age !== undefined &&
+            p.min_age !== null &&
+            p.max_age !== null &&
+            parsedAge >= p.min_age &&
+            parsedAge <= p.max_age
+        );
+        if (ageMatch) return parseFloat(ageMatch.price || '0');
+      }
+      const typeMatch = options.find((p) => p.participant_type === type);
+      if (typeMatch) return parseFloat(typeMatch.price || '0');
+    }
     const found = availableTypes.find((t) => t.type === type);
     return found ? found.price : basePrice;
   };
@@ -187,7 +212,7 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
     ? activeTour.time_slots.map((s) => s.name)
     : [];
 
-  const subtotal = participants.reduce((sum, p) => sum + getParticipantPrice(p.participant_type), 0);
+  const subtotal = participants.reduce((sum, p) => sum + getParticipantPrice(p.participant_type, p.age), 0);
   let discountAmount = 0;
   if (couponApplied && discountValue > 0) {
     if (discountType === 'percentage') {
@@ -249,6 +274,14 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
   const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (loadingDetail) {
+      setSubmitError('Please wait while tour options finish loading.');
+      return;
+    }
+    if (timeSlots.length > 0 && !selectedTime) {
+      setSubmitError('Please select a time slot.');
+      return;
+    }
     if (participants.length < minParticipants) {
       setSubmitError(`This tour requires at least ${minParticipants} participant(s).`);
       return;
@@ -274,7 +307,6 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
     const res = await submitTourBooking({
       tour_id: activeTour.id,
       tour_date: selectedDate,
-      tour_time: selectedTime,
       tour_time_slot: selectedTime,
       contact_name: contactName.trim(),
       contact_email: contactEmail.trim(),
@@ -440,7 +472,7 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
 
               <div className="space-y-2.5">
                 {participants.map((p, idx) => {
-                  const pPrice = getParticipantPrice(p.participant_type);
+                  const pPrice = getParticipantPrice(p.participant_type, p.age);
                   return (
                     <div key={idx} className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
                       <div className="flex items-center justify-between border-b border-slate-200/70 pb-1.5">
@@ -507,6 +539,31 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
                           className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs"
                         />
                       </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="email"
+                          placeholder="Email (Optional)"
+                          value={p.email}
+                          onChange={(e) => updateParticipant(idx, 'email', e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          type="tel"
+                          placeholder="Phone (Optional)"
+                          value={p.phone}
+                          onChange={(e) => updateParticipant(idx, 'phone', e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        placeholder="Special requirements (dietary, accessibility, etc.)"
+                        value={p.special_requirements}
+                        onChange={(e) => updateParticipant(idx, 'special_requirements', e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs resize-none"
+                      />
                     </div>
                   );
                 })}
@@ -628,7 +685,7 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
                   <span>
                     {p.first_name || `Participant`} {p.last_name || idx + 1} ({p.participant_type})
                   </span>
-                  <span>{currency} {getParticipantPrice(p.participant_type).toFixed(2)}</span>
+                  <span>{currency} {getParticipantPrice(p.participant_type, p.age).toFixed(2)}</span>
                 </div>
               ))}
               <div className="border-t border-slate-200 pt-1.5 flex justify-between text-slate-700">
