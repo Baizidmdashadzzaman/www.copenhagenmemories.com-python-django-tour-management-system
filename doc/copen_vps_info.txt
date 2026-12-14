@@ -5,3 +5,4 @@ scandicsoft0@gmail.com
 !@#$Denmark!%@?@BD@Scandic@!@##2019@
 
 
+EMAIL_HOST_PASSWORD='CPHMemories@CPH2026.'

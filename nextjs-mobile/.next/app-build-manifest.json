@@ -31,10 +31,15 @@
       "static/chunks/main-app.js",
       "static/chunks/app/account/page.js"
     ],
-    "/pages/[slug]/page": [
+    "/offline/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/pages/[slug]/page.js"
+      "static/chunks/app/offline/page.js"
+    ],
+    "/tours/[slug]/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/tours/[slug]/page.js"
     ]
   }
 }

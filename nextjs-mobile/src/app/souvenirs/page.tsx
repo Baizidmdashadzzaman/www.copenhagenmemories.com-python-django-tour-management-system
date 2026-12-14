@@ -6,11 +6,13 @@ import { Souvenir } from '@/types';
 import { fetchSouvenirs, getCachedSouvenirs, resolveImageUrl } from '@/lib/api';
 import { useCart } from '@/lib/cart-context';
 import { GridProductSkeleton } from '@/components/YouTubeSkeleton';
+import SouvenirDetailSheet from '@/components/modals/SouvenirDetailSheet';
 
 export default function MobileSouvenirsPage() {
   const [souvenirs, setSouvenirs] = useState<Souvenir[]>([]);
   const [loading, setLoading] = useState(true);
   const [addedId, setAddedId] = useState<number | null>(null);
+  const [selectedSouvenir, setSelectedSouvenir] = useState<Souvenir | null>(null);
 
   const { addItem } = useCart();
 
@@ -94,7 +96,8 @@ export default function MobileSouvenirsPage() {
             return (
               <div
                 key={s.id}
-                className="bg-white rounded-2xl p-2.5 border border-slate-100 shadow-card-soft flex flex-col justify-between"
+                onClick={() => setSelectedSouvenir(s)}
+                className="bg-white rounded-2xl p-2.5 border border-slate-100 shadow-card-soft flex flex-col justify-between cursor-pointer active:scale-[0.98] transition"
               >
                 <div>
                   <div className="h-32 rounded-xl overflow-hidden bg-slate-100 mb-2 relative">
@@ -131,7 +134,10 @@ export default function MobileSouvenirsPage() {
 
                   <button
                     disabled={s.stock <= 0}
-                    onClick={() => handleAddToCart(s)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAddToCart(s);
+                    }}
                     className={`p-2 rounded-xl text-xs font-bold transition active:scale-90 flex items-center space-x-1 disabled:opacity-40 ${
                       isJustAdded
                         ? 'bg-emerald-600 text-white'
@@ -151,6 +157,13 @@ export default function MobileSouvenirsPage() {
           })}
         </div>
       )}
+
+      {/* Full Souvenir Info Popup */}
+      <SouvenirDetailSheet
+        souvenir={selectedSouvenir}
+        isOpen={Boolean(selectedSouvenir)}
+        onClose={() => setSelectedSouvenir(null)}
+      />
     </div>
   );
 }

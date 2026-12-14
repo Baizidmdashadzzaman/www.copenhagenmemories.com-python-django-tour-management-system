@@ -23,7 +23,8 @@ import {
   Mail,
   Building2,
   FileText,
-  Info
+  Info,
+  RefreshCw
 } from 'lucide-react';
 import { CmsPage, SiteSettings } from '@/types';
 import {
@@ -31,6 +32,7 @@ import {
   fetchSiteConfig,
   getCachedPages,
   getCachedSiteConfig,
+  hardReloadApp,
   resolveImageUrl
 } from '@/lib/api';
 import { useCart } from '@/lib/cart-context';
@@ -126,11 +128,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
             <Link href="/" className="flex items-center space-x-2 group">
               {logoSrc ? (
+                <>
                 <img
                   src={logoSrc}
                   alt={siteSettings?.site_name || 'Copenhagen Memories'}
                   className="h-9 w-auto max-w-[110px] object-contain group-active:scale-95 transition"
                 />
+                <div>
+                    <div className="flex items-center space-x-1">
+                      <span className="text-sm font-black text-slate-900 tracking-tight">Copenhagen</span>
+                      <span className="text-sm font-black text-brand">Memories</span>
+                    </div>
+                    <p className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider leading-none" style={{letterSpacing: '0.89px'}}>
+                      Local Guided Tour Company
+                    </p>
+                  </div>
+                </>
               ) : (
                 <>
                   <div className="w-8 h-8 rounded-2xl bg-gradient-to-br from-brand to-brand-700 text-white flex items-center justify-center shadow-brand-glow group-active:scale-95 transition">
@@ -142,7 +155,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       <span className="text-sm font-black text-brand">Memories</span>
                     </div>
                     <p className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider leading-none">
-                      Tours • Bikes • Shop
+                      Local Guided Tour Company
                     </p>
                   </div>
                 </>
@@ -363,6 +376,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                   <ChevronRight className="w-4 h-4 text-slate-400" />
                 </Link>
+
+                <button
+                  type="button"
+                  onClick={() => hardReloadApp()}
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl p-3 flex items-center justify-between active:scale-[0.98] transition"
+                >
+                  <div className="flex items-center space-x-2.5">
+                    <RefreshCw className="w-4 h-4 text-brand" />
+                    <span className="text-xs font-bold">Hard Reload App (Clear Cache)</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </button>
               </div>
 
               {/* Static CMS Pages (About Us, Terms, GDPR, Return Policy, etc.) */}

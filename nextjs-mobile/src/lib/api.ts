@@ -66,6 +66,28 @@ export function clearApiCache(): void {
   }
 }
 
+/**
+ * Mobile equivalent of Ctrl+Shift+R:
+ * Clears API cache, deletes all Service Worker Cache Storage, unregisters SWs, and reloads.
+ */
+export async function hardReloadApp(): Promise<void> {
+  clearApiCache();
+  if (typeof window === 'undefined') return;
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+  } catch {
+    // ignore cleanup errors and proceed to reload
+  }
+  window.location.reload();
+}
+
 function fastHash(str: string): string {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {

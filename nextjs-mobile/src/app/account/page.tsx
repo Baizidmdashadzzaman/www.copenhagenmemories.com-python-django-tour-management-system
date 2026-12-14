@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { Tour } from '@/types';
-import { fetchTours, resolveImageUrl } from '@/lib/api';
+import { fetchTours, hardReloadApp, clearApiCache, resolveImageUrl } from '@/lib/api';
 import { MOCK_TOURS } from '@/lib/mock-data';
 
 function AccountContent() {
@@ -29,6 +29,7 @@ function AccountContent() {
   const { user, isAuthenticated, logout, setIsAuthModalOpen, wishlistIds, toggleWishlist } = useAuth();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [cacheRefreshed, setCacheRefreshed] = useState(false);
+  const [isHardReloading, setIsHardReloading] = useState(false);
   const [allTours, setAllTours] = useState<Tour[]>(MOCK_TOURS);
 
   React.useEffect(() => {
@@ -40,13 +41,14 @@ function AccountContent() {
   const wishlistedTours = allTours.filter((t) => wishlistIds.includes(t.id));
 
   const handleClearCache = () => {
-    try {
-      localStorage.removeItem('cph_offline_home_page');
-      localStorage.removeItem('cph_offline_bikes_list');
-      localStorage.removeItem('cph_offline_souvenirs_list');
-      setCacheRefreshed(true);
-      setTimeout(() => setCacheRefreshed(false), 2000);
-    } catch (e) {}
+    clearApiCache();
+    setCacheRefreshed(true);
+    setTimeout(() => setCacheRefreshed(false), 2000);
+  };
+
+  const handleHardReload = async () => {
+    setIsHardReloading(true);
+    await hardReloadApp();
   };
 
   return (
@@ -237,8 +239,25 @@ function AccountContent() {
           <div className="space-y-3 divide-y divide-slate-100 text-xs">
             <div className="pt-2 flex justify-between items-center">
               <div>
+                <p className="font-bold text-slate-800">Hard Reload App</p>
+                <p className="text-[11px] text-slate-400">
+                  Clear UI &amp; PWA cache and fetch latest version
+                </p>
+              </div>
+              <button
+                onClick={handleHardReload}
+                disabled={isHardReloading}
+                className="bg-brand hover:bg-brand-600 disabled:opacity-60 text-white font-bold px-3.5 py-2 rounded-xl flex items-center space-x-1.5 active:scale-95 transition shadow-xs"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isHardReloading ? 'animate-spin' : ''}`} />
+                <span>{isHardReloading ? 'Reloading...' : 'Hard Reload'}</span>
+              </button>
+            </div>
+
+            <div className="pt-3 flex justify-between items-center">
+              <div>
                 <p className="font-bold text-slate-800">Preload Offline Cache</p>
-                <p className="text-[11px] text-slate-400">YouTube-style instant local storage</p>
+                <p className="text-[11px] text-slate-400">Clear saved API data without reloading</p>
               </div>
               <button
                 onClick={handleClearCache}
