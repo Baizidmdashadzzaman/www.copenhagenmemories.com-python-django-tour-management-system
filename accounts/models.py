@@ -375,6 +375,8 @@ class Tour(models.Model):
     slug = models.SlugField(max_length=350, unique=True, blank=True)
     short_description = models.TextField(blank=True)
     short_description_dk = models.TextField(blank=True)
+    short_description_private = models.TextField(blank=True)
+    short_description_dk_private = models.TextField(blank=True)
     description = models.TextField()
     description_dk = models.TextField(blank=True)
     
@@ -385,6 +387,8 @@ class Tour(models.Model):
     duration_text = models.CharField(max_length=100, blank=True)
     min_participants = models.IntegerField(default=1)
     max_participants = models.IntegerField(blank=True, null=True)
+    min_participants_private = models.IntegerField(default=1, blank=True, null=True)
+    max_participants_private = models.IntegerField(blank=True, null=True)
     age_restriction = models.CharField(max_length=100, blank=True)
     difficulty_level = models.CharField(max_length=20, choices=[
         ('easy', 'Easy'),
@@ -394,6 +398,11 @@ class Tour(models.Model):
     ], default='easy')
     
     base_price = models.DecimalField(max_digits=10, decimal_places=2)
+    base_price_private = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    private_statue = models.CharField(max_length=10, choices=[
+        ('yes', 'Yes'),
+        ('no', 'No')
+    ], default='no')
     before_discount_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
     before_discount_price_statue = models.CharField(max_length=20, choices=[
         ('active', 'Active'),
@@ -567,6 +576,7 @@ class TourPricing(models.Model):
     min_age = models.IntegerField(blank=True, null=True)
     max_age = models.IntegerField(blank=True, null=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    price_private = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
     currency = models.CharField(max_length=3, default='DKK')
     description = models.CharField(max_length=200, blank=True)
     description_dk = models.CharField(max_length=200, blank=True)

@@ -284,7 +284,41 @@
                         </div>
                     </div>
 
-                    <h6 class="mt-4">6. SEO Details</h6>
+                    <h6 class="mt-4">6. Private Tour Settings</h6>
+                    <div class="row g-6">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label" for="{{ form.private_statue.id_for_label }}">{{ form.private_statue.label }}</label>
+                            {{ form.private_statue }}
+                            {% for error in form.private_statue.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label" for="{{ form.base_price_private.id_for_label }}">{{ form.base_price_private.label }}</label>
+                            {{ form.base_price_private }}
+                            {% for error in form.base_price_private.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label" for="{{ form.min_participants_private.id_for_label }}">{{ form.min_participants_private.label }}</label>
+                            {{ form.min_participants_private }}
+                            {% for error in form.min_participants_private.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label" for="{{ form.max_participants_private.id_for_label }}">{{ form.max_participants_private.label }}</label>
+                            {{ form.max_participants_private }}
+                            {% for error in form.max_participants_private.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ form.short_description_private.id_for_label }}">{{ form.short_description_private.label }}</label>
+                            {{ form.short_description_private }}
+                            {% for error in form.short_description_private.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ form.short_description_dk_private.id_for_label }}">{{ form.short_description_dk_private.label }}</label>
+                            {{ form.short_description_dk_private }}
+                            {% for error in form.short_description_dk_private.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    </div>
+
+                    <h6 class="mt-4">7. SEO Details</h6>
                     <div class="row g-6">
                         <div class="col-md-12 mb-3">
                             <label class="form-label" for="{{ form.meta_title.id_for_label }}">{{ form.meta_title.label }}</label>

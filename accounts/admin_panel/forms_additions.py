@@ -64,11 +64,17 @@ class CityForm(forms.ModelForm):
 class TourForm(forms.ModelForm):
     class Meta:
         model = Tour
-        fields = ['title', 'title_dk', 'supplier', 'category', 'destination_region', 'city', 'short_description', 'short_description_dk', 'description', 'description_dk','meeting_point','meeting_point_dk','meeting_point_latitude', 'meeting_point_longitude', 'map_location', 'main_image', 'video_url', 'duration_hours', 'duration_text', 'min_participants', 'max_participants', 'age_restriction', 'difficulty_level', 'base_price', 'currency', 'discount_percentage', 'before_discount_price', 'before_discount_price_statue', 'before_discount_price_text', 'status', 'is_featured', 'meta_title', 'meta_description', 'meta_keywords', 'rank','tour_start_date']
+        fields = ['title', 'title_dk', 'supplier', 'category', 'destination_region', 'city', 'short_description', 'short_description_dk', 'short_description_private', 'short_description_dk_private', 'description', 'description_dk','meeting_point','meeting_point_dk','meeting_point_latitude', 'meeting_point_longitude', 'map_location', 'main_image', 'video_url', 'duration_hours', 'duration_text', 'min_participants', 'max_participants', 'min_participants_private', 'max_participants_private', 'age_restriction', 'difficulty_level', 'base_price', 'base_price_private', 'private_statue', 'currency', 'discount_percentage', 'before_discount_price', 'before_discount_price_statue', 'before_discount_price_text', 'status', 'is_featured', 'meta_title', 'meta_description', 'meta_keywords', 'rank','tour_start_date']
         labels = {
             'before_discount_price': 'Original Price (Before Discount)',
             'before_discount_price_statue': 'Original Price Status',
             'before_discount_price_text': 'Discount Text',
+            'private_statue': 'Private Tour Status',
+            'base_price_private': 'Private Base Price',
+            'min_participants_private': 'Private Min Participants',
+            'max_participants_private': 'Private Max Participants',
+            'short_description_private': 'Private Short Description',
+            'short_description_dk_private': 'Private Short Description (Danish)',
         }
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter tour title'}),
@@ -79,6 +85,8 @@ class TourForm(forms.ModelForm):
             'city': forms.Select(attrs={'class': 'form-select'}),
             'short_description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter short description'}),
             'short_description_dk': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter Danish short description'}),
+            'short_description_private': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter private tour short description'}),
+            'short_description_dk_private': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter Danish private tour short description'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 6, 'placeholder': 'Enter full description'}),
             'description_dk': forms.Textarea(attrs={'class': 'form-control', 'rows': 6, 'placeholder': 'Enter Danish description'}),
             'meeting_point': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter meeting point'}),
@@ -92,9 +100,13 @@ class TourForm(forms.ModelForm):
             'duration_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., 2-3 hours'}),
             'min_participants': forms.NumberInput(attrs={'class': 'form-control'}),
             'max_participants': forms.NumberInput(attrs={'class': 'form-control'}),
+            'min_participants_private': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Min private participants'}),
+            'max_participants_private': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Max private participants'}),
             'age_restriction': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Age restriction if any'}),
             'difficulty_level': forms.Select(attrs={'class': 'form-select'}),
             'base_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'base_price_private': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'Private tour base price'}),
+            'private_statue': forms.Select(attrs={'class': 'form-select'}),
             'currency': forms.TextInput(attrs={'class': 'form-control'}),
             'discount_percentage': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'before_discount_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'Price before discount'}),
@@ -362,12 +374,16 @@ class TourFAQForm(forms.ModelForm):
 class TourPricingForm(forms.ModelForm):
     class Meta:
         model = TourPricing
-        fields = ['participant_type', 'min_age', 'max_age', 'price', 'currency', 'description', 'description_dk', 'is_active']
+        fields = ['participant_type', 'min_age', 'max_age', 'price', 'price_private', 'currency', 'description', 'description_dk', 'is_active']
+        labels = {
+            'price_private': 'Private Price',
+        }
         widgets = {
             'participant_type': forms.Select(attrs={'class': 'form-select'}),
             'min_age': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Min age'}),
             'max_age': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Max age'}),
             'price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'Price'}),
+            'price_private': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'Private price'}),
             'currency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Currency'}),
             'description': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Description (English)'}),
             'description_dk': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Description (Danish)'}),

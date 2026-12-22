@@ -23,11 +23,19 @@
                                 {% endif %}
                             </div>
 
-                            <div class="col-md-6 mb-3">
+                            <div class="col-md-3 mb-3">
                                 <label class="form-label">Price</label>
                                 {{ form.price }}
                                 {% if form.price.errors %}
                                 <div class="text-danger small">{{ form.price.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label" for="{{ form.price_private.id_for_label }}">{{ form.price_private.label }}</label>
+                                {{ form.price_private }}
+                                {% if form.price_private.errors %}
+                                <div class="text-danger small">{{ form.price_private.errors.0 }}</div>
                                 {% endif %}
                             </div>
 
