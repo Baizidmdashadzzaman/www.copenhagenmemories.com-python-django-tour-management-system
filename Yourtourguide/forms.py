@@ -124,10 +124,17 @@ class FrontendBookingForm(forms.ModelForm):
         required=False
     )
 
+    tour_type = forms.ChoiceField(
+        choices=[('normal', 'Normal Tour'), ('private', 'Private Tour')],
+        initial='normal',
+        required=False,
+        widget=forms.RadioSelect(attrs={'class': 'form-check-input'})
+    )
+
     class Meta:
         model = Booking
         fields = [
-            'tour', 'schedule', 'tour_date', 'tour_time', 'tour_time_slot',
+            'tour', 'tour_type', 'schedule', 'tour_date', 'tour_time', 'tour_time_slot',
             'contact_name', 'contact_email', 'contact_phone',
             'special_requirements', 'pickup_location', 'customer_notes','country'
         ]
@@ -158,6 +165,12 @@ class FrontendBookingForm(forms.ModelForm):
             self.fields['tour_time_slot'].label_from_instance = lambda obj: obj.time_slot.name
         else:
             self.fields['tour'].queryset = Tour.objects.filter(status='active')
+
+    def clean_tour_type(self):
+        tour_type = self.cleaned_data.get('tour_type') or 'normal'
+        if self.tour and self.tour.private_statue != 'yes':
+            return 'normal'
+        return tour_type
 
     def clean(self):
         cleaned_data = super().clean()

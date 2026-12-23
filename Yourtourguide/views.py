@@ -946,6 +946,9 @@ def tour_detail(request, tour_id):
                     # Only proceed if form is valid and we have participants data
                     if booking_form.is_valid() and participants_data:
                         participants = json.loads(participants_data)
+                        tour_type = booking_form.cleaned_data.get('tour_type') or 'normal'
+                        if tour.private_statue != 'yes':
+                            tour_type = 'normal'
 
                         # Calculate pricing
                         subtotal = Decimal('0.00')
@@ -982,11 +985,21 @@ def tour_detail(request, tour_id):
                                         is_active=True
                                     ).first()
 
-                            if not pricing:
-                                # Fallback to base price
-                                price = tour.base_price
+                            if tour_type == 'private':
+                                if pricing and pricing.price_private is not None:
+                                    price = pricing.price_private
+                                elif tour.base_price_private is not None:
+                                    price = tour.base_price_private
+                                elif pricing:
+                                    price = pricing.price
+                                else:
+                                    price = tour.base_price
                             else:
-                                price = pricing.price
+                                if not pricing:
+                                    # Fallback to base price
+                                    price = tour.base_price
+                                else:
+                                    price = pricing.price
 
                             participant['price'] = str(price)
                             subtotal += price
@@ -1031,6 +1044,7 @@ def tour_detail(request, tour_id):
                             booking_number=booking_number,
                             customer=customer,
                             tour=tour,
+                            tour_type=tour_type,
                             schedule=booking_form.cleaned_data.get('schedule'),
                             tour_date=booking_form.cleaned_data['tour_date'],
                             tour_time=booking_form.cleaned_data.get('tour_time'),
@@ -1143,7 +1157,7 @@ def tour_detail(request, tour_id):
 
     # Get pricing options as JSON for JavaScript
     pricing_options = tour.pricing_options.filter(is_active=True).values(
-        'participant_type', 'min_age', 'max_age', 'price', 'currency'
+        'participant_type', 'min_age', 'max_age', 'price', 'price_private', 'currency'
     )
 
     # Convert Decimal objects to floats for JavaScript
@@ -1154,6 +1168,7 @@ def tour_detail(request, tour_id):
             'min_age': option['min_age'],
             'max_age': option['max_age'],
             'price': float(option['price']) if option['price'] else 0.0,
+            'price_private': float(option['price_private']) if option['price_private'] is not None else None,
             'currency': option['currency']
         })
 

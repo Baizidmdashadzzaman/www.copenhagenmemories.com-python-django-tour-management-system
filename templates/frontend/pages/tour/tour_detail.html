@@ -594,6 +594,20 @@
                                     <p class="flex-fill">{{ tour.max_participants }}</p>
                                 </div>
                                 {% endif %}
+                                {% if tour.private_statue == 'yes' %}
+                                    {% if tour.min_participants_private %}
+                                    <div class="d-flex align-items-center justify-content-between details-info">
+                                        <h6 class="fw-medium">{% translate "Private Min Participants" %}</h6>
+                                        <p class="flex-fill">{{ tour.min_participants_private }}</p>
+                                    </div>
+                                    {% endif %}
+                                    {% if tour.max_participants_private %}
+                                    <div class="d-flex align-items-center justify-content-between details-info">
+                                        <h6 class="fw-medium">{% translate "Private Max Participants" %}</h6>
+                                        <p class="flex-fill">{{ tour.max_participants_private }}</p>
+                                    </div>
+                                    {% endif %}
+                                {% endif %}
                                 {% if tour.meeting_point %}
                                 <div class="d-flex align-items-center justify-content-between details-info">
                                     <h6 class="fw-medium">{% translate "Meeting Point" %}</h6>
@@ -620,6 +634,12 @@
                             <div class="mb-3">
                                 <p class="fs-13 fw-medium mb-1">{% translate "Starts From" %}</p>
                                 <h5 class="text-primary mb-1">USD {{ tour.base_price|floatformat:0 }} <span class="fs-14 text-default fw-normal">/ {% translate "Person" %}</span></h5>
+                                {% if tour.private_statue == 'yes' and tour.base_price_private %}
+                                <div class="mt-2 pt-2 border-top">
+                                    <p class="fs-13 fw-medium mb-1">{% translate "Private Tour Starts From" %}</p>
+                                    <h5 class="text-primary mb-0">USD {{ tour.base_price_private|floatformat:0 }} <span class="fs-14 text-default fw-normal">/ {% translate "Person" %}</span></h5>
+                                </div>
+                                {% endif %}
                                 {% if tour.before_discount_price_statue == 'active' %}
                                     {% if tour.before_discount_price %}
                                         <p class="text-muted text-decoration-line-through mb-0">USD {{ tour.before_discount_price|floatformat:0 }}</p>
@@ -796,6 +816,41 @@
                             </div>
                             {% endif %}
 
+                            {% if tour.private_statue == 'yes' %}
+                            <div class="form-item border rounded p-3 mb-3 w-100">
+                                <label class="form-label fs-14 text-default mb-2 fw-medium">{% translate "Select Tour Type" %}</label>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="border rounded p-2 d-flex align-items-start gap-2 w-100 cursor-pointer">
+                                            <input type="radio" class="form-check-input mt-1 tour-type-radio" name="tour_type" value="normal" {% if booking_form.tour_type.value != 'private' %}checked{% endif %}>
+                                            <span>
+                                                <strong class="d-block">{% translate "Normal Tour" %}</strong>
+                                                <small class="text-muted d-block">{{ tour.currency }} {{ tour.base_price|floatformat:0 }} / {% translate "Person" %}</small>
+                                                <small class="text-muted">{% translate "Min" %}: {{ tour.min_participants|default:1 }}{% if tour.max_participants %} | {% translate "Max" %}: {{ tour.max_participants }}{% endif %}</small>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="border rounded p-2 d-flex align-items-start gap-2 w-100 cursor-pointer">
+                                            <input type="radio" class="form-check-input mt-1 tour-type-radio" name="tour_type" value="private" {% if booking_form.tour_type.value == 'private' %}checked{% endif %}>
+                                            <span>
+                                                <strong class="d-block">{% translate "Private Tour" %}</strong>
+                                                <small class="text-muted d-block">{{ tour.currency }} {% if tour.base_price_private %}{{ tour.base_price_private|floatformat:0 }}{% else %}{{ tour.base_price|floatformat:0 }}{% endif %} / {% translate "Person" %}</small>
+                                                <small class="text-muted">{% translate "Min" %}: {{ tour.min_participants_private|default:tour.min_participants|default:1 }}{% if tour.max_participants_private %} | {% translate "Max" %}: {{ tour.max_participants_private }}{% elif tour.max_participants %} | {% translate "Max" %}: {{ tour.max_participants }}{% endif %}</small>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                                {% if current_lang == 'dk' and tour.short_description_dk_private %}
+                                <p id="privateTourDesc" class="fs-12 text-muted mb-0 mt-2 {% if booking_form.tour_type.value != 'private' %}d-none{% endif %}">{{ tour.short_description_dk_private }}</p>
+                                {% elif tour.short_description_private %}
+                                <p id="privateTourDesc" class="fs-12 text-muted mb-0 mt-2 {% if booking_form.tour_type.value != 'private' %}d-none{% endif %}">{{ tour.short_description_private }}</p>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <input type="hidden" name="tour_type" value="normal">
+                            {% endif %}
+
                             <div class="row">
                                 <div class="col-md-6">
                                     <!-- Tour Date -->
@@ -848,6 +903,7 @@
                                         <div>
                                             <h6 class="mb-0">{% translate "Participants" %}</h6>
                                             <small class="text-muted">{% translate "Add participants and their details" %}</small>
+                                            <small class="text-primary d-block fw-medium" id="participantLimitsText"></small>
                                         </div>
                                         <button type="button" class="btn btn-primary btn-sm" id="addParticipant">
                                             <i class="isax isax-add me-1"></i>{% translate "Add Participant" %}
@@ -1293,9 +1349,13 @@
         }
     }
 window.tourBasePrice = parseFloat("{{ tour.base_price|stringformat:'f'|default:0 }}");
+window.tourPrivateStatus = "{{ tour.private_statue|default:'no' }}";
+window.tourBasePricePrivate = {% if tour.base_price_private is not None %}parseFloat("{{ tour.base_price_private|stringformat:'f' }}"){% else %}null{% endif %};
 window.tourCurrency = "{{ tour.currency|default:'DKK' }}";
 window.tourMinParticipants = {% if tour.min_participants %}{{ tour.min_participants }}{% else %}null{% endif %};
 window.tourMaxParticipants = {% if tour.max_participants %}{{ tour.max_participants }}{% else %}null{% endif %};
+window.tourMinParticipantsPrivate = {% if tour.min_participants_private %}{{ tour.min_participants_private }}{% else %}null{% endif %};
+window.tourMaxParticipantsPrivate = {% if tour.max_participants_private %}{{ tour.max_participants_private }}{% else %}null{% endif %};
 </script>
 
 <script>
@@ -1367,8 +1427,29 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     updateTourAvailability();
 
+    // Tour type change handler (Normal vs Private)
+    document.querySelectorAll('input[name="tour_type"]').forEach(function(radio) {
+        radio.addEventListener('change', function() {
+            const privateDesc = document.getElementById('privateTourDesc');
+            if (privateDesc) {
+                privateDesc.classList.toggle('d-none', this.value !== 'private');
+            }
+            syncParticipantsToTourType();
+            document.querySelectorAll('.participant-item').forEach(function(div) {
+                updateParticipantPrice(div.id);
+            });
+            updatePricing();
+        });
+    });
+
     // Add participant button
     document.getElementById('addParticipant').addEventListener('click', function() {
+        const { max } = getActiveParticipantLimits();
+        const currentCount = document.querySelectorAll('.participant-item').length;
+        if (max !== null && currentCount >= max) {
+            alert(`This tour allows a maximum of ${max} participants.`);
+            return;
+        }
         addParticipantForm();
         hideNoParticipantsMessage();
     });
@@ -1384,15 +1465,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Tour participants validation
-        if (window.tourMinParticipants && participants.length < window.tourMinParticipants) {
+        const isPrivateBooking = getSelectedTourType() === 'private';
+        const activeMinParticipants = isPrivateBooking && window.tourMinParticipantsPrivate ? window.tourMinParticipantsPrivate : window.tourMinParticipants;
+        const activeMaxParticipants = isPrivateBooking && window.tourMaxParticipantsPrivate ? window.tourMaxParticipantsPrivate : window.tourMaxParticipants;
+
+        if (activeMinParticipants && participants.length < activeMinParticipants) {
             e.preventDefault();
-            alert(`This tour requires at least ${window.tourMinParticipants} participants. Currently you have added ${participants.length}.`);
+            alert(`This tour requires at least ${activeMinParticipants} participants. Currently you have added ${participants.length}.`);
             return;
         }
 
-        if (window.tourMaxParticipants && participants.length > window.tourMaxParticipants) {
+        if (activeMaxParticipants && participants.length > activeMaxParticipants) {
             e.preventDefault();
-            alert(`This tour allows a maximum of ${window.tourMaxParticipants} participants. Currently you have added ${participants.length}.`);
+            alert(`This tour allows a maximum of ${activeMaxParticipants} participants. Currently you have added ${participants.length}.`);
             return;
         }
 
@@ -1484,13 +1569,66 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Initialize with one participant
-    //addParticipantForm();
-    const minParticipants = window.tourMinParticipants || 1;
-    for (let i = 0; i < minParticipants; i++) {
-        addParticipantForm();
-    }
+    // Initialize participant forms according to selected tour type
+    syncParticipantsToTourType();
 });
+
+function getActiveParticipantLimits() {
+    const isPrivate = getSelectedTourType() === 'private';
+    const min = isPrivate
+        ? (window.tourMinParticipantsPrivate || window.tourMinParticipants || 1)
+        : (window.tourMinParticipants || 1);
+    const max = isPrivate
+        ? (window.tourMaxParticipantsPrivate || window.tourMaxParticipants || null)
+        : (window.tourMaxParticipants || null);
+    return { min, max };
+}
+
+function syncParticipantsToTourType() {
+    const { min, max } = getActiveParticipantLimits();
+    let items = Array.from(document.querySelectorAll('.participant-item'));
+
+    while (items.length < min) {
+        addParticipantForm();
+        items = Array.from(document.querySelectorAll('.participant-item'));
+    }
+
+    while (items.length > min) {
+        const lastItem = items[items.length - 1];
+        const firstName = (lastItem.querySelector('[name^="first_name_"]')?.value || '').trim();
+        const lastName = (lastItem.querySelector('[name^="last_name_"]')?.value || '').trim();
+        if (!firstName && !lastName) {
+            lastItem.remove();
+            items.pop();
+        } else {
+            break;
+        }
+    }
+
+    if (max !== null) {
+        while (items.length > max) {
+            const lastItem = items[items.length - 1];
+            const firstName = (lastItem.querySelector('[name^="first_name_"]')?.value || '').trim();
+            const lastName = (lastItem.querySelector('[name^="last_name_"]')?.value || '').trim();
+            if (!firstName && !lastName) {
+                lastItem.remove();
+                items.pop();
+            } else {
+                break;
+            }
+        }
+    }
+
+    const limitsEl = document.getElementById('participantLimitsText');
+    if (limitsEl) {
+        limitsEl.textContent = max !== null
+            ? `Min: ${min} | Max: ${max} participants`
+            : `Min: ${min} participants`;
+    }
+
+    hideNoParticipantsMessage();
+    checkParticipantsCount();
+}
 
 function generateParticipantTypeOptions(selectedType) {
     if (!pricingData || pricingData.length === 0) {
@@ -1619,24 +1757,38 @@ function updateParticipantPrice(participantId) {
     priceInput.value = price.toFixed(2);
 }
 
+function getSelectedTourType() {
+    const selected = document.querySelector('input[name="tour_type"]:checked');
+    if (selected) {
+        return selected.value;
+    }
+    const hidden = document.querySelector('input[name="tour_type"][type="hidden"]');
+    return hidden ? hidden.value : 'normal';
+}
+
 function calculateParticipantPrice(type, age) {
+    const isPrivate = getSelectedTourType() === 'private';
+
     // Find appropriate pricing from Django context
     if (pricingData && Array.isArray(pricingData) && pricingData.length > 0) {
-        // Try age-based pricing first
-        // if (age !== null && age !== undefined && !isNaN(age)) {
-        //     const agePricing = pricingData.find(p =>
-        //         p.min_age !== null && p.max_age !== null &&
-        //         age >= p.min_age && age <= p.max_age
-        //     );
-        //     if (agePricing) return parseFloat(agePricing.price);
-        // }
-
-        // Fallback to type-based pricing
         const typePricing = pricingData.find(p => p.participant_type === type);
-        if (typePricing) return parseFloat(typePricing.price);
+        if (typePricing) {
+            if (isPrivate) {
+                if (typePricing.price_private !== null && typePricing.price_private !== undefined) {
+                    return parseFloat(typePricing.price_private);
+                }
+                if (window.tourBasePricePrivate !== null) {
+                    return window.tourBasePricePrivate;
+                }
+            }
+            return parseFloat(typePricing.price);
+        }
     }
 
     // Fallback to base price
+    if (isPrivate && window.tourBasePricePrivate !== null) {
+        return window.tourBasePricePrivate;
+    }
     return parseFloat(basePrice) || 0;
 }
 

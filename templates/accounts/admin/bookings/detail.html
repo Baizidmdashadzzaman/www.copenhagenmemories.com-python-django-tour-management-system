@@ -46,6 +46,11 @@
                     <div class="row mb-4">
                         <div class="col-md-6">
                             <p class="mb-1"><span class="fw-medium">Tour Date:</span> {{ booking.tour_date|date:"M d, Y" }}</p>
+                            <p class="mb-1"><span class="fw-medium">Tour Type:</span> 
+                                <span class="badge bg-label-{% if booking.tour_type == 'private' %}primary{% else %}secondary{% endif %}">
+                                    {{ booking.get_tour_type_display }}
+                                </span>
+                            </p>
                             <p class="mb-1"><span class="fw-medium">Tour Time:</span> {{ booking.tour_time|default:"-" }}</p>
                             <p class="mb-1"><span class="fw-medium">Tour Time Slot:</span> {{ booking.tour_time_slot|default:"-" }}</p>
                             <p class="mb-1"><span class="fw-medium">Participants:</span> {{ booking.total_participants }}</p>

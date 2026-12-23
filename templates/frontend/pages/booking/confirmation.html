@@ -55,8 +55,9 @@
                                 <div class="mb-3">
                                     <h6 class="text-muted mb-1">{% translate "Tour" %}</h6>
                                     <p class="mb-0 fw-medium">{{ booking.tour.title }}</p>
+                                    <span class="badge {% if booking.tour_type == 'private' %}bg-primary{% else %}bg-secondary{% endif %} mt-1">{{ booking.get_tour_type_display }}</span>
                                     {% if booking.tour.category %}
-                                    <small class="text-muted">{{ booking.tour.category.name }}</small>
+                                    <small class="text-muted d-block">{{ booking.tour.category.name }}</small>
                                     {% endif %}
                                 </div>
                             </div>

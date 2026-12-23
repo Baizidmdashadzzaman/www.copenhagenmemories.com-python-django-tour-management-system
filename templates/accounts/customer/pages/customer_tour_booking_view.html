@@ -40,7 +40,10 @@
                 {% endif %}
             </div>
             <div class="col-md-9">
-                <h5 class="mb-2"><a href="{% url 'tour_detail' booking.tour.id %}" class="text-dark">{{ booking.tour.title }}</a></h5>
+                <h5 class="mb-2">
+                    <a href="{% url 'tour_detail' booking.tour.id %}" class="text-dark">{{ booking.tour.title }}</a>
+                    <span class="badge {% if booking.tour_type == 'private' %}bg-primary-subtle text-primary border border-primary-subtle{% else %}bg-secondary-subtle text-secondary border border-secondary-subtle{% endif %} rounded-pill px-3 ms-2 fs-12">{{ booking.get_tour_type_display }}</span>
+                </h5>
                 
                 <div class="row g-3 text-muted fs-14">
                     <div class="col-sm-6 col-md-4">
