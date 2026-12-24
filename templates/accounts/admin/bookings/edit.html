@@ -51,6 +51,14 @@
                                 <input type="text" class="form-control" value="{{ booking.booking_number }}" readonly>
                             </div>
                             <div class="col-md-6 mb-3">
+                                <label for="{{ form.tour_type.id_for_label }}" class="form-label">Tour Type *</label>
+                                {{ form.tour_type }}
+                                <small class="text-muted d-block mt-1" id="tourTypeLimitsText"></small>
+                                {% if form.tour_type.errors %}
+                                <div class="text-danger">{{ form.tour_type.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
                                 <label for="{{ form.schedule.id_for_label }}" class="form-label">Schedule (Optional)</label>
                                 {{ form.schedule }}
                                 {% if form.schedule.errors %}
@@ -499,7 +507,92 @@
 let participantCount = 0;
 let currentTourPricing = [];
 let tourBasePrice = 0;
+let tourBasePricePrivate = null;
+let privateStatus = 'no';
+let tourMinParticipants = 1;
+let tourMaxParticipants = null;
+let tourMinParticipantsPrivate = null;
+let tourMaxParticipantsPrivate = null;
 const existingParticipants = JSON.parse(document.getElementById('participants-data').textContent || '[]');
+const tourTypeSelect = document.getElementById('{{ form.tour_type.id_for_label }}');
+
+function getSelectedTourType() {
+    return tourTypeSelect ? tourTypeSelect.value : 'normal';
+}
+
+function getActiveParticipantLimits() {
+    const isPrivate = getSelectedTourType() === 'private';
+    const min = isPrivate
+        ? (tourMinParticipantsPrivate || tourMinParticipants || 1)
+        : (tourMinParticipants || 1);
+    const max = isPrivate
+        ? (tourMaxParticipantsPrivate || tourMaxParticipants || null)
+        : (tourMaxParticipants || null);
+    return { min, max };
+}
+
+function updateTourTypeAvailabilityUI() {
+    if (!tourTypeSelect) return;
+    const privateOption = tourTypeSelect.querySelector('option[value="private"]');
+    if (privateOption) {
+        const allowPrivate = privateStatus === 'yes';
+        privateOption.disabled = !allowPrivate;
+        if (!allowPrivate && tourTypeSelect.value === 'private') {
+            tourTypeSelect.value = 'normal';
+        }
+    }
+    const { min, max } = getActiveParticipantLimits();
+    const limitsEl = document.getElementById('tourTypeLimitsText');
+    if (limitsEl) {
+        if (privateStatus !== 'yes') {
+            limitsEl.textContent = max !== null
+                ? `Normal Tour only (Min: ${min}, Max: ${max} participants)`
+                : `Normal Tour only (Min: ${min} participants)`;
+        } else {
+            limitsEl.textContent = max !== null
+                ? `Min: ${min} | Max: ${max} participants`
+                : `Min: ${min} participants`;
+        }
+    }
+}
+
+function syncParticipantsToTourType() {
+    const { min, max } = getActiveParticipantLimits();
+    let items = Array.from(document.querySelectorAll('.participant-item'));
+
+    while (items.length < min) {
+        addParticipantForm();
+        items = Array.from(document.querySelectorAll('.participant-item'));
+    }
+
+    while (items.length > min) {
+        const lastItem = items[items.length - 1];
+        const firstName = (lastItem.querySelector('[name^="first_name_"]')?.value || '').trim();
+        const lastName = (lastItem.querySelector('[name^="last_name_"]')?.value || '').trim();
+        if (!firstName && !lastName) {
+            lastItem.remove();
+            items.pop();
+        } else {
+            break;
+        }
+    }
+
+    if (max !== null) {
+        while (items.length > max) {
+            const lastItem = items[items.length - 1];
+            const firstName = (lastItem.querySelector('[name^="first_name_"]')?.value || '').trim();
+            const lastName = (lastItem.querySelector('[name^="last_name_"]')?.value || '').trim();
+            if (!firstName && !lastName) {
+                lastItem.remove();
+                items.pop();
+            } else {
+                break;
+            }
+        }
+    }
+
+    updatePricing();
+}
 
 // Fetch pricing for the current tour
 function fetchTourPricing(tourId) {
@@ -508,16 +601,22 @@ function fetchTourPricing(tourId) {
         .then(data => {
             currentTourPricing = data.pricing;
             tourBasePrice = data.base_price;
+            tourBasePricePrivate = data.base_price_private;
+            privateStatus = data.private_statue || 'no';
+            tourMinParticipants = data.min_participants || 1;
+            tourMaxParticipants = data.max_participants;
+            tourMinParticipantsPrivate = data.min_participants_private;
+            tourMaxParticipantsPrivate = data.max_participants_private;
+
+            updateTourTypeAvailabilityUI();
             
             // Load existing participants after pricing is fetched
             existingParticipants.forEach(participant => {
                 addParticipantForm(participant);
             });
 
-            // If no existing participants, add one empty form
-            if (existingParticipants.length === 0) {
-                addParticipantForm();
-            }
+            // Ensure at least the active minimum participants are shown
+            syncParticipantsToTourType();
         })
         .catch(error => {
             console.error('Error fetching tour pricing:', error);
@@ -527,11 +626,38 @@ function fetchTourPricing(tourId) {
         });
 }
 
+if (tourTypeSelect) {
+    tourTypeSelect.addEventListener('change', function() {
+        updateTourTypeAvailabilityUI();
+        syncParticipantsToTourType();
+        const typeSelects = document.querySelectorAll('.participant-type');
+        typeSelects.forEach(select => {
+            updateTypeDropdown(select, select.value);
+        });
+        document.querySelectorAll('.participant-item').forEach(item => {
+            updateParticipantPrice(item.id);
+        });
+    });
+}
+
+function getOptionDisplayPrice(p) {
+    if (getSelectedTourType() === 'private') {
+        if (p.price_private !== null && p.price_private !== undefined) {
+            return p.price_private;
+        }
+        if (tourBasePricePrivate !== null && tourBasePricePrivate !== undefined) {
+            return tourBasePricePrivate;
+        }
+    }
+    return p.price;
+}
+
 function updateTypeDropdown(select, selectedValue = '') {
     let optionsHtml = '';
     if (currentTourPricing.length > 0) {
         currentTourPricing.forEach(p => {
-            optionsHtml += `<option value="${p.type}" ${p.type === selectedValue ? 'selected' : ''}>${p.type.charAt(0).toUpperCase() + p.type.slice(1)} (${p.price})</option>`;
+            const displayPrice = getOptionDisplayPrice(p);
+            optionsHtml += `<option value="${p.type}" ${p.type === selectedValue ? 'selected' : ''}>${p.type.charAt(0).toUpperCase() + p.type.slice(1)} (${displayPrice})</option>`;
         });
     } else {
         const types = ['adult', 'child', 'infant', 'senior'];
@@ -544,6 +670,12 @@ function updateTypeDropdown(select, selectedValue = '') {
 
 // Add participant form
 document.getElementById('addParticipant').addEventListener('click', function() {
+    const { max } = getActiveParticipantLimits();
+    const currentCount = document.querySelectorAll('.participant-item').length;
+    if (max !== null && currentCount >= max) {
+        alert(`Maximum ${max} participants allowed for this tour type.`);
+        return;
+    }
     addParticipantForm();
 });
 
@@ -557,7 +689,8 @@ function addParticipantForm(data = {}) {
     
     if (currentTourPricing.length > 0) {
         currentTourPricing.forEach(p => {
-            typeOptions += `<option value="${p.type}" ${p.type === currentType ? 'selected' : ''}>${p.type.charAt(0).toUpperCase() + p.type.slice(1)} (${p.price})</option>`;
+            const displayPrice = getOptionDisplayPrice(p);
+            typeOptions += `<option value="${p.type}" ${p.type === currentType ? 'selected' : ''}>${p.type.charAt(0).toUpperCase() + p.type.slice(1)} (${displayPrice})</option>`;
         });
     } else {
         const types = ['adult', 'child', 'infant', 'senior'];
@@ -645,24 +778,36 @@ function updateParticipantPrice(participantId) {
     const participantDiv = document.getElementById(participantId);
     const type = participantDiv.querySelector('.participant-type').value;
     const priceInput = participantDiv.querySelector('.participant-price');
+    const isPrivate = getSelectedTourType() === 'private';
+    const activeBasePrice = (isPrivate && tourBasePricePrivate !== null && tourBasePricePrivate !== undefined) ? tourBasePricePrivate : (tourBasePrice || 0);
     
-    let price = tourBasePrice || 0;
+    let price = activeBasePrice;
     
     // Try to find specific price for this type
     const pricingOption = currentTourPricing.find(p => p.type === type);
     if (pricingOption) {
-        price = pricingOption.price;
-    } else if (tourBasePrice > 0) {
+        if (isPrivate) {
+            if (pricingOption.price_private !== null && pricingOption.price_private !== undefined) {
+                price = pricingOption.price_private;
+            } else if (tourBasePricePrivate !== null && tourBasePricePrivate !== undefined) {
+                price = tourBasePricePrivate;
+            } else {
+                price = pricingOption.price;
+            }
+        } else {
+            price = pricingOption.price;
+        }
+    } else if (activeBasePrice > 0) {
         // Fallback rules if specific pricing not found but basePrice exists
         switch(type) {
-            case 'child': price = tourBasePrice * 0.7; break;
+            case 'child': price = activeBasePrice * 0.7; break;
             case 'infant': price = 0; break;
-            case 'senior': price = tourBasePrice * 0.8; break;
-            default: price = tourBasePrice;
+            case 'senior': price = activeBasePrice * 0.8; break;
+            default: price = activeBasePrice;
         }
     }
     
-    priceInput.value = price.toFixed(2);
+    priceInput.value = parseFloat(price).toFixed(2);
     updatePricing();
 }
 
@@ -695,17 +840,28 @@ document.getElementById('bookingForm').addEventListener('submit', function(e) {
         alert('Please add at least one participant.');
         return false;
     }
+
+    const { min, max } = getActiveParticipantLimits();
+    if (min && participantDivs.length < min) {
+        e.preventDefault();
+        alert(`This tour requires at least ${min} participants. Currently you have added ${participantDivs.length}.`);
+        return false;
+    }
+    if (max !== null && participantDivs.length > max) {
+        e.preventDefault();
+        alert(`This tour allows a maximum of ${max} participants. Currently you have added ${participantDivs.length}.`);
+        return false;
+    }
     
-    participantDivs.forEach((div, index) => {
-        const participantNum = index + 1;
+    participantDivs.forEach((div) => {
         participants.push({
             type: div.querySelector('.participant-type').value,
-            first_name: div.querySelector(`[name="first_name_${participantNum}"]`).value,
-            last_name: div.querySelector(`[name="last_name_${participantNum}"]`).value,
-            age: div.querySelector(`[name="age_${participantNum}"]`).value,
-            email: div.querySelector(`[name="email_${participantNum}"]`).value,
-            phone: div.querySelector(`[name="phone_${participantNum}"]`).value,
-            special_requirements: div.querySelector(`[name="special_requirements_${participantNum}"]`).value,
+            first_name: div.querySelector('[name^="first_name_"]').value,
+            last_name: div.querySelector('[name^="last_name_"]').value,
+            age: div.querySelector('[name^="age_"]').value,
+            email: div.querySelector('[name^="email_"]').value,
+            phone: div.querySelector('[name^="phone_"]').value,
+            special_requirements: div.querySelector('[name^="special_requirements_"]').value,
             price: div.querySelector('.participant-price').value
         });
     });

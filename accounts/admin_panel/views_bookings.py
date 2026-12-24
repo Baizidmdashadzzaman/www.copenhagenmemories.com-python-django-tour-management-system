@@ -180,6 +180,7 @@ def get_tour_pricing_api(request, tour_id):
             pricing_data.append({
                 'type': pricing.participant_type,
                 'price': float(pricing.price),
+                'price_private': float(pricing.price_private) if pricing.price_private is not None else None,
                 'description': pricing.description
             })
     else:
@@ -187,11 +188,19 @@ def get_tour_pricing_api(request, tour_id):
         pricing_data.append({
             'type': 'adult',
             'price': float(tour.base_price),
+            'price_private': float(tour.base_price_private) if tour.base_price_private is not None else None,
             'description': 'Base Price'
         })
     
     return JsonResponse({
         'base_price': float(tour.base_price),
+        'base_price_private': float(tour.base_price_private) if tour.base_price_private is not None else None,
+        'private_statue': tour.private_statue,
+        'min_participants': tour.min_participants,
+        'max_participants': tour.max_participants,
+        'min_participants_private': tour.min_participants_private,
+        'max_participants_private': tour.max_participants_private,
+        'currency': tour.currency,
         'pricing': pricing_data
     })
 

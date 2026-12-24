@@ -164,11 +164,12 @@ class BookingForm(forms.ModelForm):
     
     class Meta:
         model = Booking
-        fields = ['customer', 'tour', 'schedule', 'tour_date', 'tour_time', 'tour_time_slot', 'total_participants', 
+        fields = ['customer', 'tour', 'tour_type', 'schedule', 'tour_date', 'tour_time', 'tour_time_slot', 'total_participants', 
                   'contact_name', 'contact_email', 'contact_phone', 'special_requirements', 
                   'pickup_location', 'subtotal', 'discount_amount', 'tax_amount', 'total_amount',
                   'status', 'payment_status', 'customer_notes', 'admin_notes', 'country']
         widgets = {
+            'tour_type': forms.Select(attrs={'class': 'form-select'}),
             'tour_date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'tour_time': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
             'tour_time_slot': forms.Select(attrs={'class': 'form-select'}),
@@ -218,6 +219,13 @@ class BookingForm(forms.ModelForm):
             self.fields['tour_time_slot'].label_from_instance = lambda obj: obj.time_slot.name
         else:
             self.fields['tour_time_slot'].choices = [('', 'Select Tour First')]
+
+    def clean_tour_type(self):
+        tour_type = self.cleaned_data.get('tour_type') or 'normal'
+        tour = self.cleaned_data.get('tour') or (self.instance.tour if self.instance and self.instance.pk else None)
+        if tour and tour.private_statue != 'yes':
+            return 'normal'
+        return tour_type
 
     def save(self, commit=True):
         import json
