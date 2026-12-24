@@ -53,7 +53,11 @@ const COUNTRY_CODES = [
   { code: '91', label: 'India +91' }
 ];
 
-function getUniquePricingTypes(pricingOptions?: TourPricingOption[]): Array<{ type: string; label: string; price: number }> {
+function getUniquePricingTypes(
+  pricingOptions?: TourPricingOption[],
+  isPrivate: boolean = false,
+  basePricePrivate?: number | null
+): Array<{ type: string; label: string; price: number }> {
   if (!pricingOptions || pricingOptions.length === 0) {
     return [];
   }
@@ -61,10 +65,18 @@ function getUniquePricingTypes(pricingOptions?: TourPricingOption[]): Array<{ ty
   pricingOptions.forEach((p) => {
     const t = p.participant_type;
     if (!seen.has(t)) {
+      let resolvedPrice = parseFloat(p.price || '0');
+      if (isPrivate) {
+        if (p.price_private !== null && p.price_private !== undefined && p.price_private !== '') {
+          resolvedPrice = parseFloat(p.price_private);
+        } else if (basePricePrivate !== null && basePricePrivate !== undefined) {
+          resolvedPrice = basePricePrivate;
+        }
+      }
       seen.set(t, {
         type: t,
         label: t.charAt(0).toUpperCase() + t.slice(1),
-        price: parseFloat(p.price || '0')
+        price: resolvedPrice
       });
     }
   });
@@ -77,6 +89,7 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
   const [fullTour, setFullTour] = useState<Tour | null>(tour);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
+  const [tourType, setTourType] = useState<'normal' | 'private'>('normal');
   const [selectedDate, setSelectedDate] = useState(() => {
     const today = new Date();
     today.setDate(today.getDate() + 1);
@@ -106,6 +119,7 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
   useEffect(() => {
     if (!isOpen || !tour) return;
     setFullTour(tour);
+    setTourType('normal');
     setSubmitError('');
     setBookingResult(null);
     setCouponCode('');
@@ -137,20 +151,25 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
     }
   }, [user]);
 
-  // Initialize time slot & min_participants list whenever fullTour updates
+  // Initialize time slot & sync min/max participants whenever fullTour or tourType updates
   useEffect(() => {
     if (!fullTour) return;
     const slots = fullTour.time_slots && fullTour.time_slots.length > 0
       ? fullTour.time_slots.map((s) => s.name)
       : [];
-    setSelectedTime(slots[0] || '');
+    setSelectedTime((prev) => prev || slots[0] || '');
 
-    const minP = Math.max(1, fullTour.min_participants || 1);
+    const isPrivate = fullTour.private_statue === 'yes' && tourType === 'private';
+    const minP = Math.max(
+      1,
+      (isPrivate ? (fullTour.min_participants_private || fullTour.min_participants) : fullTour.min_participants) || 1
+    );
+    const maxP = (isPrivate ? (fullTour.max_participants_private || fullTour.max_participants) : fullTour.max_participants) || 50;
+
     const pricingTypes = getUniquePricingTypes(fullTour.pricing_options);
     const defaultType = pricingTypes.length > 0 ? pricingTypes[0].type : 'adult';
 
     setParticipants((prev) => {
-      if (prev.length >= minP) return prev;
       const next: ParticipantItem[] = [...prev];
       while (next.length < minP) {
         next.push({
@@ -163,9 +182,35 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
           special_requirements: ''
         });
       }
+      while (next.length > minP) {
+        const last = next[next.length - 1];
+        if (!last.first_name.trim() && !last.last_name.trim()) {
+          next.pop();
+        } else {
+          break;
+        }
+      }
+      while (next.length > maxP) {
+        const last = next[next.length - 1];
+        if (!last.first_name.trim() && !last.last_name.trim()) {
+          next.pop();
+        } else {
+          break;
+        }
+      }
       return next;
     });
-  }, [fullTour?.id, fullTour?.min_participants, fullTour?.pricing_options?.length, fullTour?.time_slots?.length]);
+  }, [
+    fullTour?.id,
+    fullTour?.min_participants,
+    fullTour?.max_participants,
+    fullTour?.min_participants_private,
+    fullTour?.max_participants_private,
+    fullTour?.private_statue,
+    fullTour?.pricing_options?.length,
+    fullTour?.time_slots?.length,
+    tourType
+  ]);
 
   if (!isOpen || !tour) return null;
 
@@ -174,19 +219,44 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
   const basePrice = typeof activeTour.base_price === 'number'
     ? activeTour.base_price
     : parseFloat((activeTour.base_price as any) || '0');
+  const hasPrivateOption = activeTour.private_statue === 'yes';
+  const basePricePrivate = activeTour.base_price_private != null
+    ? (typeof activeTour.base_price_private === 'number'
+        ? activeTour.base_price_private
+        : parseFloat((activeTour.base_price_private as any) || '0'))
+    : null;
+  const isPrivateSelected = hasPrivateOption && tourType === 'private';
 
-  const minParticipants = Math.max(1, activeTour.min_participants || 1);
-  const maxParticipants = activeTour.max_participants || 50;
+  const normalMinParticipants = Math.max(1, activeTour.min_participants || 1);
+  const normalMaxParticipants = activeTour.max_participants || 50;
+  const privateMinParticipants = Math.max(1, activeTour.min_participants_private || normalMinParticipants);
+  const privateMaxParticipants = activeTour.max_participants_private || normalMaxParticipants;
+
+  const minParticipants = isPrivateSelected ? privateMinParticipants : normalMinParticipants;
+  const maxParticipants = isPrivateSelected ? privateMaxParticipants : normalMaxParticipants;
+  const activeBasePrice = isPrivateSelected && basePricePrivate !== null ? basePricePrivate : basePrice;
 
   // Match tour_detail.html generateParticipantTypeOptions():
   // If pricing_options is empty, ONLY 'adult' exists (no child option!)
-  const pricingTypes = getUniquePricingTypes(activeTour.pricing_options);
+  const pricingTypes = getUniquePricingTypes(activeTour.pricing_options, isPrivateSelected, basePricePrivate);
   const availableTypes = pricingTypes.length > 0
     ? pricingTypes
-    : [{ type: 'adult', label: 'Adult', price: basePrice }];
+    : [{ type: 'adult', label: 'Adult', price: activeBasePrice }];
 
   const getParticipantPrice = (type: string, ageStr?: string): number => {
     const options = activeTour.pricing_options;
+    const resolveOptionPrice = (opt: TourPricingOption): number => {
+      if (isPrivateSelected) {
+        if (opt.price_private !== null && opt.price_private !== undefined && opt.price_private !== '') {
+          return parseFloat(opt.price_private);
+        }
+        if (basePricePrivate !== null) {
+          return basePricePrivate;
+        }
+      }
+      return parseFloat(opt.price || '0');
+    };
+
     if (options && options.length > 0) {
       const parsedAge = ageStr ? parseInt(ageStr, 10) : NaN;
       if (!isNaN(parsedAge)) {
@@ -199,13 +269,13 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
             parsedAge >= p.min_age &&
             parsedAge <= p.max_age
         );
-        if (ageMatch) return parseFloat(ageMatch.price || '0');
+        if (ageMatch) return resolveOptionPrice(ageMatch);
       }
       const typeMatch = options.find((p) => p.participant_type === type);
-      if (typeMatch) return parseFloat(typeMatch.price || '0');
+      if (typeMatch) return resolveOptionPrice(typeMatch);
     }
     const found = availableTypes.find((t) => t.type === type);
-    return found ? found.price : basePrice;
+    return found ? found.price : activeBasePrice;
   };
 
   const timeSlots = activeTour.time_slots && activeTour.time_slots.length > 0
@@ -306,6 +376,7 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
 
     const res = await submitTourBooking({
       tour_id: activeTour.id,
+      tour_type: isPrivateSelected ? 'private' : 'normal',
       tour_date: selectedDate,
       tour_time_slot: selectedTime,
       contact_name: contactName.trim(),
@@ -354,6 +425,9 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center max-w-xs mx-auto">
               <span className="text-[11px] text-slate-500 uppercase font-semibold">Booking Number</span>
               <p className="text-xl font-black text-brand tracking-wider">{bookingResult.number}</p>
+              <span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isPrivateSelected ? 'bg-brand-50 text-brand' : 'bg-slate-200 text-slate-700'}`}>
+                {isPrivateSelected ? 'Private Tour' : 'Normal Tour'}
+              </span>
               <p className="text-[11px] text-slate-500 mt-1">
                 {selectedDate}{selectedTime ? ` at ${selectedTime}` : ''} • {participants.length} participant{participants.length > 1 ? 's' : ''}
               </p>
@@ -387,7 +461,7 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
                 <span className="text-[11px] font-bold uppercase text-brand tracking-wider">Book Your Tour</span>
                 <h3 className="text-base font-bold text-slate-900 leading-snug line-clamp-1">{activeTour.title}</h3>
                 <span className="text-xs text-slate-500">
-                  {currency} {basePrice.toFixed(0)} / person • Min {minParticipants}, Max {maxParticipants}
+                  {currency} {activeBasePrice.toFixed(0)} / person • Min {minParticipants}, Max {maxParticipants}
                 </span>
               </div>
               <button
@@ -402,6 +476,55 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
             {loadingDetail && (
               <div className="text-[11px] text-brand font-semibold bg-brand-50 px-3 py-2 rounded-xl">
                 Loading tour options & time slots...
+              </div>
+            )}
+
+            {/* Tour Type Selector (Normal vs Private) */}
+            {hasPrivateOption && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-800 block">Select Tour Type</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTourType('normal')}
+                    className={`p-2.5 rounded-2xl border text-left transition ${
+                      tourType === 'normal'
+                        ? 'border-brand bg-brand-50/70 shadow-xs'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <span className="text-xs font-bold text-slate-900 block">Normal Tour</span>
+                    <span className="text-[11px] font-semibold text-brand block">
+                      {currency} {basePrice.toFixed(0)} / person
+                    </span>
+                    <span className="text-[10px] text-slate-500 block">
+                      Min {normalMinParticipants} • Max {normalMaxParticipants}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTourType('private')}
+                    className={`p-2.5 rounded-2xl border text-left transition ${
+                      tourType === 'private'
+                        ? 'border-brand bg-brand-50/70 shadow-xs'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <span className="text-xs font-bold text-slate-900 block">Private Tour</span>
+                    <span className="text-[11px] font-semibold text-brand block">
+                      {currency} {(basePricePrivate ?? basePrice).toFixed(0)} / person
+                    </span>
+                    <span className="text-[10px] text-slate-500 block">
+                      Min {privateMinParticipants} • Max {privateMaxParticipants}
+                    </span>
+                  </button>
+                </div>
+                {tourType === 'private' && activeTour.short_description_private && (
+                  <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    {activeTour.short_description_private}
+                  </p>
+                )}
               </div>
             )}
 

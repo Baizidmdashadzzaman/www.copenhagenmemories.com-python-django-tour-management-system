@@ -317,6 +317,7 @@ export async function validateCoupon(
 // 5. Submit Tour Booking (matches BookingCreateSerializer)
 export async function submitTourBooking(bookingData: {
   tour_id: number;
+  tour_type?: 'normal' | 'private';
   tour_date: string;
   tour_time?: string;
   tour_time_slot?: string;

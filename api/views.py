@@ -533,6 +533,10 @@ def create_booking(request):
         customer.save()
 
     # Calculate participants & pricing
+    tour_type = data.get('tour_type') or 'normal'
+    if tour.private_statue != 'yes':
+        tour_type = 'normal'
+
     participants_input = data['participants']
     subtotal = Decimal('0.00')
     participant_details = []
@@ -553,7 +557,17 @@ def create_booking(request):
         if not pricing:
             pricing = tour.pricing_options.filter(participant_type=p_type, is_active=True).first()
 
-        price = pricing.price if pricing else tour.base_price
+        if tour_type == 'private':
+            if pricing and pricing.price_private is not None:
+                price = pricing.price_private
+            elif tour.base_price_private is not None:
+                price = tour.base_price_private
+            elif pricing:
+                price = pricing.price
+            else:
+                price = tour.base_price
+        else:
+            price = pricing.price if pricing else tour.base_price
         subtotal += price
 
         p_info = {
@@ -615,6 +629,7 @@ def create_booking(request):
         booking_number=booking_number,
         customer=customer,
         tour=tour,
+        tour_type=tour_type,
         schedule_id=data.get('schedule_id'),
         tour_date=data['tour_date'],
         tour_time=tour_time_val,

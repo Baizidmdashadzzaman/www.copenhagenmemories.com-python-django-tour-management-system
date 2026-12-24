@@ -118,6 +118,10 @@ export default function MobileTourDetailPage() {
   };
 
   const price = typeof tour.base_price === 'number' ? tour.base_price : parseFloat(tour.base_price || '0');
+  const privatePrice = tour.base_price_private != null
+    ? (typeof tour.base_price_private === 'number' ? tour.base_price_private : parseFloat(tour.base_price_private || '0'))
+    : null;
+  const hasPrivateOption = tour.private_statue === 'yes';
   const currency = tour.currency || 'USD';
 
   return (
@@ -527,6 +531,11 @@ export default function MobileTourDetailPage() {
             <span className="text-lg font-black text-brand">{price} {currency}</span>
             <span className="text-[10px] text-slate-500">/ Person</span>
           </div>
+          {hasPrivateOption && privatePrice !== null && (
+            <span className="text-[10px] font-bold text-slate-700 block">
+              Private: {privatePrice} {currency} / Person
+            </span>
+          )}
           {tour.before_discount_price_statue === 'active' && tour.before_discount_price && (
             <span className="text-[10px] text-slate-400 line-through block">
               {currency} {tour.before_discount_price}

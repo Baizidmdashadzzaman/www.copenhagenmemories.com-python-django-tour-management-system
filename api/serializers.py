@@ -334,7 +334,7 @@ class TourPricingSerializer(serializers.ModelSerializer):
         model = TourPricing
         fields = [
             'id', 'participant_type', 'min_age', 'max_age',
-            'price', 'currency', 'description', 'description_dk', 'is_active'
+            'price', 'price_private', 'currency', 'description', 'description_dk', 'is_active'
         ]
 
 
@@ -402,8 +402,11 @@ class TourListSerializer(serializers.ModelSerializer):
         model = Tour
         fields = [
             'id', 'title', 'title_dk', 'slug', 'slug_id', 'short_description', 'short_description_dk',
+            'short_description_private', 'short_description_dk_private',
             'main_image', 'duration_hours', 'duration_text', 'min_participants', 'max_participants',
-            'age_restriction', 'difficulty_level', 'base_price', 'original_price', 'before_discount_price',
+            'min_participants_private', 'max_participants_private',
+            'age_restriction', 'difficulty_level', 'base_price', 'base_price_private', 'private_statue',
+            'original_price', 'before_discount_price',
             'before_discount_price_statue', 'before_discount_price_text', 'currency', 'discount_percentage',
             'meeting_point', 'meeting_point_dk', 'meeting_point_latitude', 'meeting_point_longitude',
             'instant_confirmation', 'free_cancellation', 'cancellation_hours', 'mobile_ticket',
@@ -442,9 +445,12 @@ class TourDetailSerializer(serializers.ModelSerializer):
         model = Tour
         fields = [
             'id', 'title', 'title_dk', 'slug', 'slug_id', 'short_description', 'short_description_dk',
+            'short_description_private', 'short_description_dk_private',
             'description', 'description_dk', 'main_image', 'images', 'video_url',
             'duration_hours', 'duration_text', 'min_participants', 'max_participants',
-            'age_restriction', 'difficulty_level', 'base_price', 'original_price',
+            'min_participants_private', 'max_participants_private',
+            'age_restriction', 'difficulty_level', 'base_price', 'base_price_private', 'private_statue',
+            'original_price',
             'before_discount_price', 'before_discount_price_statue', 'before_discount_price_text',
             'currency', 'discount_percentage', 'meeting_point', 'meeting_point_dk',
             'meeting_point_latitude', 'meeting_point_longitude', 'map_location', 'available_days',
@@ -535,11 +541,13 @@ class BookingSerializer(serializers.ModelSerializer):
     tour_image = serializers.SerializerMethodField()
     meeting_point = serializers.CharField(source='tour.meeting_point', read_only=True)
     tour_time_slot = serializers.SerializerMethodField()
+    tour_type_display = serializers.CharField(source='get_tour_type_display', read_only=True)
 
     class Meta:
         model = Booking
         fields = [
             'id', 'booking_number', 'tour_id', 'tour_title', 'tour_slug', 'tour_image',
+            'tour_type', 'tour_type_display',
             'meeting_point', 'booking_date', 'tour_date', 'tour_time', 'tour_time_slot',
             'total_participants', 'subtotal', 'discount_amount', 'tax_amount', 'total_amount',
             'currency', 'contact_name', 'contact_email', 'contact_phone',
@@ -560,6 +568,7 @@ class BookingSerializer(serializers.ModelSerializer):
 
 class BookingCreateSerializer(serializers.Serializer):
     tour_id = serializers.IntegerField(required=True)
+    tour_type = serializers.ChoiceField(choices=['normal', 'private'], required=False, default='normal')
     tour_date = serializers.DateField(required=True)
     tour_time = serializers.CharField(required=False, allow_blank=True, default='')
     tour_time_slot = serializers.CharField(required=False, allow_blank=True, default='')

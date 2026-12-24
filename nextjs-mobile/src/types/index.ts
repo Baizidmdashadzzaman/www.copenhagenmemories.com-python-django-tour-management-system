@@ -76,6 +76,7 @@ export interface TourPricingOption {
   min_age?: number;
   max_age?: number;
   price: string;
+  price_private?: string | null;
   currency?: string;
   description?: string;
   description_dk?: string;
@@ -130,6 +131,8 @@ export interface Tour {
   slug_id: string;
   short_description?: string;
   short_description_dk?: string;
+  short_description_private?: string;
+  short_description_dk_private?: string;
   description?: string;
   description_dk?: string;
   main_image: string;
@@ -138,6 +141,8 @@ export interface Tour {
   duration_hours?: string | null;
   duration_text?: string;
   base_price: string | number;
+  base_price_private?: string | number | null;
+  private_statue?: string;
   original_price?: string | number;
   before_discount_price?: string | null;
   before_discount_price_statue?: string;
@@ -150,6 +155,8 @@ export interface Tour {
   meeting_point_longitude?: number | null;
   min_participants?: number;
   max_participants?: number;
+  min_participants_private?: number | null;
+  max_participants_private?: number | null;
   age_restriction?: string;
   instant_confirmation?: boolean;
   free_cancellation?: boolean;
