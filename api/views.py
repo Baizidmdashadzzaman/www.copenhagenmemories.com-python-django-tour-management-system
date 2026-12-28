@@ -125,40 +125,40 @@ def home_page_data(request):
     
     destinations = DestinationRegion.objects.filter(is_active=True).annotate(
         tour_count=Count('tours', filter=Q(tours__status='active'))
-    ).order_by('name')[:8]
+    ).order_by('name')
     
     cities = City.objects.filter(is_active=True).annotate(
         tour_count=Count('tours', filter=Q(tours__status='active'))
-    ).order_by('name')[:8]
+    ).order_by('name')
     
     featured_tours = Tour.objects.filter(status='active', is_featured=True).annotate(
         calculated_average_rating=Coalesce(Avg('reviews__overall_rating'), Value(0.0)),
         calculated_total_reviews=Count('reviews')
-    ).select_related('supplier', 'category', 'destination_region', 'city', 'city__country').prefetch_related('images').order_by('rank')[:8]
+    ).select_related('supplier', 'category', 'destination_region', 'city', 'city__country').prefetch_related('images').order_by('rank')
 
     popular_tours = Tour.objects.filter(status='active', is_bestseller=True).annotate(
         calculated_average_rating=Coalesce(Avg('reviews__overall_rating'), Value(0.0)),
         calculated_total_reviews=Count('reviews')
-    ).select_related('supplier', 'category', 'destination_region', 'city', 'city__country').prefetch_related('images').order_by('rank')[:8]
+    ).select_related('supplier', 'category', 'destination_region', 'city', 'city__country').prefetch_related('images').order_by('rank')
 
     all_tours = Tour.objects.filter(status='active').annotate(
         calculated_average_rating=Coalesce(Avg('reviews__overall_rating'), Value(0.0)),
         calculated_total_reviews=Count('reviews')
-    ).select_related('supplier', 'category', 'destination_region', 'city', 'city__country').prefetch_related('images').order_by('rank')[:12]
+    ).select_related('supplier', 'category', 'destination_region', 'city', 'city__country').prefetch_related('images').order_by('rank')
 
     feature_sections = FeatureSection.objects.filter(status='active').prefetch_related(
         Prefetch('section_tours__tour', queryset=Tour.objects.filter(status='active').annotate(
             calculated_average_rating=Coalesce(Avg('reviews__overall_rating'), Value(0.0)),
             calculated_total_reviews=Count('reviews')
         ).select_related('supplier', 'category', 'city', 'destination_region').prefetch_related('images'))
-    ).order_by('rank', '-created_at')[:4]
+    ).order_by('rank', '-created_at')
 
-    reviews = CustomerReviewStatic.objects.filter(is_active=True).order_by('display_order', '-created_at')[:10]
+    reviews = CustomerReviewStatic.objects.filter(is_active=True).order_by('display_order', '-created_at')
     featured_blogs = BlogPost.objects.filter(status='published', is_featured=True).order_by('-created_at')[:3]
-    faqs = FAQ.objects.filter(status='active', is_featured=True).order_by('display_order', '-created_at')[:6]
-    souvenirs = Souvenir.objects.filter(status='active').order_by('-created_at')[:8]
-    bikes = Bike.objects.prefetch_related('bike_addons__addon').all().order_by('rank')[:6]
-    team_members = TeamMember.objects.all().order_by('-created_at')[:6]
+    faqs = FAQ.objects.filter(status='active', is_featured=True).order_by('display_order', '-created_at')
+    souvenirs = Souvenir.objects.filter(status='active').order_by('-created_at')
+    bikes = Bike.objects.prefetch_related('bike_addons__addon').all().order_by('rank')
+    team_members = TeamMember.objects.all().order_by('-created_at')
 
     serializer_context = {'request': request}
 

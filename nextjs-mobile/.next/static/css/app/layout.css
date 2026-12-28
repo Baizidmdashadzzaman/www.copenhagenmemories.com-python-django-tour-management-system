@@ -808,6 +808,9 @@ video {
 .h-52 {
   height: 13rem;
 }
+.h-56 {
+  height: 14rem;
+}
 .h-6 {
   height: 1.5rem;
 }
@@ -831,9 +834,6 @@ video {
 }
 .h-full {
   height: 100%;
-}
-.h-56 {
-  height: 14rem;
 }
 .max-h-\[85vh\] {
   max-height: 85vh;
@@ -1448,6 +1448,9 @@ video {
   --tw-bg-opacity: 1;
   background-color: rgb(253 243 242 / var(--tw-bg-opacity, 1));
 }
+.bg-brand-50\/70 {
+  background-color: rgb(253 243 242 / 0.7);
+}
 .bg-emerald-100 {
   --tw-bg-opacity: 1;
   background-color: rgb(209 250 229 / var(--tw-bg-opacity, 1));
@@ -1459,6 +1462,9 @@ video {
 .bg-emerald-500 {
   --tw-bg-opacity: 1;
   background-color: rgb(16 185 129 / var(--tw-bg-opacity, 1));
+}
+.bg-emerald-500\/90 {
+  background-color: rgb(16 185 129 / 0.9);
 }
 .bg-emerald-600 {
   --tw-bg-opacity: 1;
@@ -1479,6 +1485,9 @@ video {
 .bg-rose-500 {
   --tw-bg-opacity: 1;
   background-color: rgb(244 63 94 / var(--tw-bg-opacity, 1));
+}
+.bg-rose-500\/90 {
+  background-color: rgb(244 63 94 / 0.9);
 }
 .bg-sky-100 {
   --tw-bg-opacity: 1;
@@ -1556,12 +1565,6 @@ video {
 }
 .bg-white\/95 {
   background-color: rgb(255 255 255 / 0.95);
-}
-.bg-emerald-500\/90 {
-  background-color: rgb(16 185 129 / 0.9);
-}
-.bg-rose-500\/90 {
-  background-color: rgb(244 63 94 / 0.9);
 }
 .bg-gradient-to-br {
   background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
@@ -2325,13 +2328,13 @@ body {
   --tw-text-opacity: 1;
   color: rgb(51 65 85 / var(--tw-text-opacity, 1));
 }
-.hover\:text-white:hover {
-  --tw-text-opacity: 1;
-  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-}
 .hover\:text-slate-800:hover {
   --tw-text-opacity: 1;
   color: rgb(30 41 59 / var(--tw-text-opacity, 1));
+}
+.hover\:text-white:hover {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
 }
 .focus\:border-brand:focus {
   --tw-border-opacity: 1;
@@ -2459,11 +2462,11 @@ body {
 .\[\&_ol\]\:pl-5 ol {
   padding-left: 1.25rem;
 }
-.\[\&_p\]\:mb-2 p {
-  margin-bottom: 0.5rem;
-}
 .\[\&_p\]\:mb-1\.5 p {
   margin-bottom: 0.375rem;
+}
+.\[\&_p\]\:mb-2 p {
+  margin-bottom: 0.5rem;
 }
 .\[\&_strong\]\:text-slate-900 strong {
   --tw-text-opacity: 1;
@@ -2472,10 +2475,10 @@ body {
 .\[\&_ul\]\:list-disc ul {
   list-style-type: disc;
 }
-.\[\&_ul\]\:pl-5 ul {
-  padding-left: 1.25rem;
-}
 .\[\&_ul\]\:pl-4 ul {
   padding-left: 1rem;
+}
+.\[\&_ul\]\:pl-5 ul {
+  padding-left: 1.25rem;
 }
 

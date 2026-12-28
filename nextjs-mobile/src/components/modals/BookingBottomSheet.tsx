@@ -130,14 +130,30 @@ export default function BookingBottomSheet({ tour, isOpen, onClose }: BookingBot
     setSelectedTime('');
     setParticipants([]);
 
-    if (tour.pricing_options === undefined || tour.time_slots === undefined) {
+    if (tour.pricing_options === undefined || tour.time_slots === undefined || tour.private_statue === undefined) {
       setLoadingDetail(true);
-      fetchTourDetail(tour.slug_id || tour.id)
+      fetch(`/api/tours/${tour.slug_id || tour.id}/`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      })
+        .then((res) => (res.ok ? res.json() : null))
         .then((detail) => {
-          if (detail) setFullTour(detail);
-          setLoadingDetail(false);
+          if (detail) {
+            setFullTour(detail);
+          } else {
+            return fetchTourDetail(tour.slug_id || tour.id).then((fallbackDetail) => {
+              if (fallbackDetail) setFullTour(fallbackDetail);
+            });
+          }
         })
-        .catch(() => setLoadingDetail(false));
+        .catch(() => {
+          fetchTourDetail(tour.slug_id || tour.id)
+            .then((fallbackDetail) => {
+              if (fallbackDetail) setFullTour(fallbackDetail);
+            })
+            .catch(() => {});
+        })
+        .finally(() => setLoadingDetail(false));
     }
   }, [isOpen, tour?.id]);
 

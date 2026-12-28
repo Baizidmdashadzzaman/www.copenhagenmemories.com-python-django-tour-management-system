@@ -1,4 +1,4 @@
-// File: C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\project\www.copenhagenmemories.com-python-django-tour-management-system\nextjs-mobile\src\app\souvenirs\page.tsx
+// File: C:\Users\Ahmad\OneDrive\Desktop\PROJECT\compenhegen\www.copenhagenmemories.com-python-django-tour-management-system\nextjs-mobile\src\app\souvenirs\page.tsx
 import * as entry from '../../../../src/app/souvenirs/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

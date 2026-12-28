@@ -46,7 +46,7 @@ interface CacheEntry<T> {
 const memoryCache = new Map<string, CacheEntry<any>>();
 const inFlightRequests = new Map<string, Promise<any>>();
 const REVALIDATE_COOLDOWN_MS = 10_000; // Skip redundant network calls within 10s tab switches
-const CACHE_KEY_PREFIX = 'cph_offline_';
+const CACHE_KEY_PREFIX = 'cph_offline_v2_';
 
 /** Clear all cached API responses (memory + localStorage) without touching auth/cart. */
 export function clearApiCache(): void {
