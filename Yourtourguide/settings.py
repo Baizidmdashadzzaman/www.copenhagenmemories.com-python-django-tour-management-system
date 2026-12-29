@@ -249,3 +249,31 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
 ]
+
+# ==================================================
+# Redis Cache Configuration
+# ==================================================
+
+REDIS_URL = os.getenv('REDIS_URL', '').strip()
+
+if REDIS_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django_redis.cache.RedisCache',
+            'LOCATION': REDIS_URL,
+            'OPTIONS': {
+                'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            },
+            'KEY_PREFIX': 'copenhagenmemories',
+            'TIMEOUT': 300,
+        }
+    }
+else:
+    # Local development fallback
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'copenhagenmemories-local-cache',
+            'TIMEOUT': 300,
+        }
+    }

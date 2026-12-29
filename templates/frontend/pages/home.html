@@ -1,4 +1,5 @@
 {% extends 'frontend/layout/base.html' %}
+{% load cache %}
 
 {% block title %}{{ site_settings.home_page_title }}{% endblock %}
 
@@ -21,21 +22,33 @@
 <!-- {% include 'frontend/pages/homepage/home_region_lib.html' %} -->
 <!-- {% include 'frontend/pages/homepage/home_tourprovider_lib.html' %} -->
 
+{% cache 300 homepage_tour_all current_lang %}
 {% include 'frontend/pages/homepage/home_tour_all_lib.html' %}
+{% endcache %}
 
 {% include 'frontend/pages/homepage/home_teammembers_lib.html' %}
 
 {% include 'frontend/pages/homepage/home_souvenirs_lib.html' %}
 
+{% cache 300 homepage_city current_lang %}
 {% include 'frontend/pages/homepage/home_city_lib.html' %}
+{% endcache %}
 
+{% cache 300 homepage_feature current_lang %}
 {% include 'frontend/pages/homepage/home_featuresection_lib.html' %}
+{% endcache %}
 
+{% cache 300 homepage_review current_lang %}
 {% include 'frontend/pages/homepage/home_review_lib.html' %}
+{% endcache %}
 
+{% cache 300 homepage_faq current_lang %}
 {% include 'frontend/pages/homepage/home_faq_lib.html' %}
+{% endcache %}
 
+{% cache 300 homepage_blog current_lang %}
 {% include 'frontend/pages/homepage/home_blog_lib.html' %}
+{% endcache %}
 
 
 {% endblock %}
