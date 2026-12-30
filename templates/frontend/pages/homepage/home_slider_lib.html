@@ -6,7 +6,7 @@
             {% for slider in sliders %}
             <div class="service-img">
                 <img src="{{ slider.image.url }}" class="img-fluid"
-                    alt="Slider Img">
+                    alt="Slider Img" {% if forloop.first %}fetchpriority="high" decoding="async"{% else %}loading="lazy" decoding="async"{% endif %}>
             </div>
             {% endfor %}
         </div>
@@ -14,7 +14,7 @@
             <div class="slider-nav nav-center" id="small-img">
                 {% for slider in sliders %}
                 <div><img src="{{ slider.image.url }}"
-                        class="img-fluid" alt="Slider Img"></div>
+                        class="img-fluid" alt="Slider Img" loading="lazy" decoding="async"></div>
                 {% endfor %}
             </div>
         </div>

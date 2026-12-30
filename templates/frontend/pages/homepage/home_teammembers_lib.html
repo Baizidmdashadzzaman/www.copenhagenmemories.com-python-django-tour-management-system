@@ -22,9 +22,9 @@
                     <div class="expert-img">
                         <div class="bg-orange-100 position-relative">
                             {% if member.image %}
-                            <img src="{{ member.image.url }}" alt="{{ member.name }}" style="height: 350px; width: 100%; object-fit: cover; border-radius: 10px;">
+                            <img src="{{ member.image.url }}" alt="{{ member.name }}" loading="lazy" decoding="async" style="height: 350px; width: 100%; object-fit: cover; border-radius: 10px;">
                             {% else %}
-                            <img src="{% static 'frontend/assets/img/expert/expert-02.png' %}" alt="{{ member.name }}" style="height: 350px; width: 100%; object-fit: cover; border-radius: 10px;">
+                            <img src="{% static 'frontend/assets/img/expert/expert-02.png' %}" alt="{{ member.name }}" loading="lazy" decoding="async" style="height: 350px; width: 100%; object-fit: cover; border-radius: 10px;">
                             {% endif %}
                             <span class="bg-orange circle-shape"></span>
                         </div>

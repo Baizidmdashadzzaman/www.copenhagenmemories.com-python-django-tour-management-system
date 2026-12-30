@@ -1,14 +1,30 @@
 from .models import SiteSetting, WebsiteMenu
 from datetime import datetime
+from django.core.cache import cache
 
 def site_settings(request):
     """
     Context processor to make site settings available to all templates
     """
-    settings = SiteSetting.get_settings()
-    website_menus = WebsiteMenu.objects.filter(status='active', section_type='header').prefetch_related('submenus').order_by('rank', '-created_at')
-
-    website_menus_footer = WebsiteMenu.objects.filter(status='active', section_type='footer').prefetch_related('submenus').order_by('rank', '-created_at')
+    settings = cache.get_or_set('ctx_site_settings', SiteSetting.get_settings, 300)
+    website_menus = cache.get_or_set(
+        'ctx_website_menus_header',
+        lambda: list(
+            WebsiteMenu.objects.filter(status='active', section_type='header')
+            .prefetch_related('submenus')
+            .order_by('rank', '-created_at')
+        ),
+        300,
+    )
+    website_menus_footer = cache.get_or_set(
+        'ctx_website_menus_footer',
+        lambda: list(
+            WebsiteMenu.objects.filter(status='active', section_type='footer')
+            .prefetch_related('submenus')
+            .order_by('rank', '-created_at')
+        ),
+        300,
+    )
     
     return {
         'site_settings': settings,

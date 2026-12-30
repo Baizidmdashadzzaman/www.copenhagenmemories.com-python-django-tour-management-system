@@ -18,9 +18,9 @@
                     <div class="tour-img">
                         <a href="{% url 'souvenir_detail_frontend' souvenir.pk %}">
                             {% if souvenir.image %}
-                                <img src="{{ souvenir.image.url }}" alt="{% if current_lang == 'dk' and souvenir.title_dk %}{{ souvenir.title_dk }}{% else %}{{ souvenir.title }}{% endif %}" style="width: 100%; height: 250px; object-fit: cover;">
+                                <img src="{{ souvenir.image.url }}" loading="lazy" decoding="async" alt="{% if current_lang == 'dk' and souvenir.title_dk %}{{ souvenir.title_dk }}{% else %}{{ souvenir.title }}{% endif %}" style="width: 100%; height: 250px; object-fit: cover;">
                             {% else %}
-                                <img src="{% static 'frontend/assets/img/tours/tour-01.jpg' %}" alt="img" style="width: 100%; height: 250px; object-fit: cover;">
+                                <img src="{% static 'frontend/assets/img/tours/tour-01.jpg' %}" loading="lazy" decoding="async" alt="img" style="width: 100%; height: 250px; object-fit: cover;">
                             {% endif %}
                         </a>
                         {% if souvenir.before_discount_price_statue == 'active' and souvenir.before_discount_price %}

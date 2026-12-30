@@ -15,25 +15,36 @@
     <link rel="icon" href="{{ site_settings.site_favicon.url }}" type="image/x-icon">
     <link rel="shortcut icon" href="{{ site_settings.site_favicon.url }}" type="image/x-icon">
 
-    <script src="{% static 'frontend/assets/js/theme-script.js' %}"></script>
-    <link rel="stylesheet" href="{% static 'frontend/assets/css/animate.css' %}">
+    <script src="{% static 'frontend/assets/js/theme-script.js' %}" defer></script>
     <link rel="stylesheet" href="{% static 'frontend/assets/css/bootstrap.min.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/css/meanmenu.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/tabler-icons/tabler-icons.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fontawesome/css/fontawesome.min.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fontawesome/css/all.min.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fancybox/jquery.fancybox.min.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/owlcarousel/owl.carousel.min.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/slick/slick.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/css/iconsax.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/css/bootstrap-datetimepicker.min.css' %}">
     <link rel="stylesheet" href="{% static 'frontend/assets/css/style.css' %}">
-
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/owlcarousel/owl.carousel.min.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/ion-rangeslider/css/ion.rangeSlider.css' %}">
-    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/ion-rangeslider/css/ion.rangeSlider.min.css' %}">
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <link rel="stylesheet" href="{% static 'frontend/assets/css/asadzaman.css' %}">
+
+    <!-- Non-critical CSS loaded asynchronously -->
+    <link rel="stylesheet" href="{% static 'frontend/assets/css/animate.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/css/meanmenu.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/tabler-icons/tabler-icons.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fontawesome/css/fontawesome.min.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fontawesome/css/all.min.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fancybox/jquery.fancybox.min.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/owlcarousel/owl.carousel.min.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/slick/slick.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/css/iconsax.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/css/bootstrap-datetimepicker.min.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'frontend/assets/plugins/ion-rangeslider/css/ion.rangeSlider.min.css' %}" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="{% static 'frontend/assets/css/animate.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/css/meanmenu.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/plugins/tabler-icons/tabler-icons.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fontawesome/css/fontawesome.min.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fontawesome/css/all.min.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/plugins/fancybox/jquery.fancybox.min.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/plugins/owlcarousel/owl.carousel.min.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/plugins/slick/slick.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/css/iconsax.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/css/bootstrap-datetimepicker.min.css' %}">
+        <link rel="stylesheet" href="{% static 'frontend/assets/plugins/ion-rangeslider/css/ion.rangeSlider.min.css' %}">
+    </noscript>
 
     <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/turbolinks/5.0.0/turbolinks.js" integrity="sha512-P3/SDm/poyPMRBbZ4chns8St8nky2t8aeG09fRjunEaKMNEDKjK3BuAstmLKqM7f6L1j0JBYcIRL4h2G6K6Lew==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/turbolinks/5.0.0/turbolinks.min.js" integrity="sha512-ifx27fvbS52NmHNCt7sffYPtKIvIzYo38dILIVHQ9am5XGDQ2QjSXGfUZ54Bs3AXdVi7HaItdhAtdhKz8fOFrA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -73,11 +84,6 @@
 <body>
     {% include 'frontend/layout/chatcustomer_lib.html' %}
     {% include 'frontend/layout/aisupport_llm_custom_lib.html' %}
-    <div id="loader-wrapper">
-        <div id="loader">
-            <span class="loader-line"></span>
-        </div>
-    </div>
     <div class="main-header main-header-four">
         <header class="header-four">
             <div class="container">
@@ -453,33 +459,36 @@
                 class="fa-solid fa-arrow-up"></i></a>
     </div>
 
-    <script src="{% static 'frontend/assets/js/jquery-3.7.1.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/js/bootstrap.bundle.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/js/wow.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/js/jquery.meanmenu.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/owlcarousel/owl.carousel.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/fancybox/jquery.fancybox.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/theia-sticky-sidebar/ResizeSensor.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/theia-sticky-sidebar/theia-sticky-sidebar.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/ion-rangeslider/js/ion.rangeSlider.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/ion-rangeslider/js/custom-rangeslider.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/ion-rangeslider/js/ion.rangeSlider.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/slick/slick.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/js/jquery.counterup.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/js/jquery.waypoints.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/plugins/moment/moment.js' %}"></script>
-    <script src="{% static 'frontend/assets/js/bootstrap-datetimepicker.min.js' %}"></script>
-    <script src="{% static 'frontend/assets/js/cursor.js' %}"></script>
-    <script src="{% static 'frontend/assets/js/script.js' %}"></script>
+    <script src="{% static 'frontend/assets/js/jquery-3.7.1.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/js/bootstrap.bundle.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/js/wow.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/js/jquery.meanmenu.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/plugins/owlcarousel/owl.carousel.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/plugins/fancybox/jquery.fancybox.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/plugins/theia-sticky-sidebar/ResizeSensor.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/plugins/theia-sticky-sidebar/theia-sticky-sidebar.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/plugins/ion-rangeslider/js/ion.rangeSlider.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/plugins/ion-rangeslider/js/custom-rangeslider.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/plugins/slick/slick.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/js/jquery.counterup.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/js/jquery.waypoints.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/plugins/moment/moment.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/js/bootstrap-datetimepicker.min.js' %}" defer></script>
+    <script src="{% static 'frontend/assets/js/script.js' %}" defer></script>
 
  
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const container = document.getElementById('headerCurrencyRates');
-            if (container) {
-                const targetCurrencies = ['EUR', 'USD', 'GBP', 'CAD', 'AUD']; 
-                
+            const toggle = container ? container.closest('.dropdown')?.querySelector('.dropdown-toggle') : null;
+            let ratesLoaded = false;
+
+            function loadCurrencyRates() {
+                if (ratesLoaded || !container) return;
+                ratesLoaded = true;
+                const targetCurrencies = ['EUR', 'USD', 'GBP', 'CAD', 'AUD'];
+
                 fetch('https://cdn.moneyconvert.net/api/latest.json')
                     .then(response => {
                         if (!response.ok) throw new Error('Network error');
@@ -489,17 +498,16 @@
                         if (data && data.rates && data.rates.DKK) {
                             const dkkRate = data.rates.DKK;
                             let html = '<ul class="list-unstyled mb-0">';
-                            
+
                             targetCurrencies.forEach(curr => {
                                 if (data.rates[curr]) {
-                                    // 1 DKK = (1 / Rate_DKK) * Rate_Target
                                     const rate = (1 / dkkRate) * data.rates[curr];
                                     html += `
                                         <li class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
                                             <div class="d-flex align-items-center">
-                                                <img src="/static/frontend/assets/img/flags/${curr.toLowerCase().slice(0, 2)}.png" 
-                                                     onerror="this.style.display='none'" 
-                                                     class="me-2" style="width: 16px; height: 11px;" alt="${curr}">
+                                                <img src="/static/frontend/assets/img/flags/${curr.toLowerCase().slice(0, 2)}.png"
+                                                     onerror="this.style.display='none'"
+                                                     class="me-2" style="width: 16px; height: 11px;" alt="${curr}" loading="lazy">
                                                 <span class="fw-medium font-monospace">${curr}</span>
                                             </div>
                                             <span class="fw-bold text-primary">${rate.toFixed(3)}</span>
@@ -507,7 +515,7 @@
                                     `;
                                 }
                             });
-                            
+
                             html += '</ul>';
                             container.innerHTML = html;
                         } else {
@@ -516,8 +524,13 @@
                     })
                     .catch(error => {
                         console.error('Header Currency Error:', error);
+                        ratesLoaded = false;
                         container.innerHTML = '<p class="text-danger small text-center mb-0">Error loading rates</p>';
                     });
+            }
+
+            if (toggle) {
+                toggle.addEventListener('click', loadCurrencyRates, { once: true });
             }
         });
     </script>

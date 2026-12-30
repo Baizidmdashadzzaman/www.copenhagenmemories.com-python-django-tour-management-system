@@ -15,9 +15,9 @@
                 {% for city in cities %}
                 <div class="destination-item mb-4 wow fadeInUp" data-wow-delay="0.2s">
                     {% if city.image %}
-                    <img src="{{ city.image.url }}" alt="{{ city.name }}" style="width: 100%; height: 250px; object-fit: cover;">
+                    <img src="{{ city.image.url }}" alt="{{ city.name }}" loading="lazy" decoding="async" style="width: 100%; height: 250px; object-fit: cover;">
                     {% else %}
-                    <img src="{% static 'frontend/assets/img/destination/destination-01.jpg' %}" alt="{{ city.name }}" style="width: 100%; height: 250px; object-fit: cover;">
+                    <img src="{% static 'frontend/assets/img/destination/destination-01.jpg' %}" alt="{{ city.name }}" loading="lazy" decoding="async" style="width: 100%; height: 250px; object-fit: cover;">
                     {% endif %}
                     <div class="destination-info text-center">
                         <div class="destination-content">

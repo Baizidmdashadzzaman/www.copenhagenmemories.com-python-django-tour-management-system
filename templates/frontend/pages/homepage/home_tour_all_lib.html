@@ -25,7 +25,7 @@
                                         {% for tour_image in tour_images|slice:":5" %}
                                         <div class="slide-images">
                                             <a href="{% url 'tour_detail' tour.slug_id %}">
-                                                <img src="{{ tour_image.image.url }}" class="img-fluid" alt="{% if current_lang == 'dk' and tour_image.caption_dk %}{{ tour_image.caption_dk }}{% else %}{{ tour_image.caption|default:tour.title }}{% endif %}"
+                                                <img src="{{ tour_image.image.url }}" class="img-fluid" loading="lazy" decoding="async" alt="{% if current_lang == 'dk' and tour_image.caption_dk %}{{ tour_image.caption_dk }}{% else %}{{ tour_image.caption|default:tour.title }}{% endif %}"
                                                 style="height: 250px; object-fit: cover;">
                                             </a>
                                         </div>
@@ -35,7 +35,7 @@
                                     <div class="img-slider image-slide owl-carousel nav-center">
                                         <div class="slide-images">
                                             <a href="{% url 'tour_detail' tour.slug_id %}">
-                                                <img src="{{ tour.main_image.url }}" class="img-fluid" alt="{% if current_lang == 'dk' and tour.title_dk %}{{ tour.title_dk }}{% else %}{{ tour.title }}{% endif %}"
+                                                <img src="{{ tour.main_image.url }}" class="img-fluid" loading="lazy" decoding="async" alt="{% if current_lang == 'dk' and tour.title_dk %}{{ tour.title_dk }}{% else %}{{ tour.title }}{% endif %}"
                                                 style="height: 250px; object-fit: cover;">
                                             </a>
                                         </div>
@@ -44,7 +44,7 @@
                                     <div class="img-slider image-slide owl-carousel nav-center">
                                         <div class="slide-images">
                                             <a href="{% url 'tour_detail' tour.slug_id %}">
-                                                <img src="{% static 'frontend/assets/img/hotels/hotel-01.jpg' %}" class="img-fluid" alt="{{ tour.title }}" style="height: 250px; object-fit: cover;">
+                                                <img src="{% static 'frontend/assets/img/hotels/hotel-01.jpg' %}" class="img-fluid" loading="lazy" decoding="async" alt="{{ tour.title }}" style="height: 250px; object-fit: cover;">
                                             </a>
                                         </div>
                                     </div>

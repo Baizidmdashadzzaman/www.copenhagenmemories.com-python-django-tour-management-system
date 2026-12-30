@@ -395,55 +395,50 @@ def blog_detail(request, blog_id):
     return render(request, 'frontend/pages/blog/blog_detail.html', context)
 
 def home(request):
-    
-    # logger.exception(f"Home log check")
+    from django.core.cache import cache
 
-    reviews = CustomerReviewStatic.objects.filter(is_active=True).order_by('display_order', '-created_at')
-    featured_blogs = BlogPost.objects.filter(status='published', is_featured=True).order_by('-created_at')
-    faqs = FAQ.objects.filter(status='active', is_featured=True).order_by('display_order', '-created_at')
-    
-    cities = City.objects.filter(is_active=True).annotate(tour_count=Count('tours', filter=Q(tours__status='active'))).order_by('name')
-    categories = Category.objects.filter(status='active').annotate(tour_count=Count('tours', filter=Q(tours__status='active'))).order_by('display_order', 'name')
-    tour_suppliers = TourSupplier.objects.filter(status='active').annotate(tour_count=Count('tours', filter=Q(tours__status='active'))).order_by('-rating', 'company_name')
-    destination_regions = DestinationRegion.objects.filter(is_active=True).annotate(tour_count=Count('tours', filter=Q(tours__status='active'))).order_by('name')
-    countries = Country.objects.filter(is_active=True).annotate(tour_count=Count('cities__tours', filter=Q(cities__tours__status='active'))).order_by('name')
-    feature_sections = FeatureSection.objects.filter(status='active').prefetch_related(
-        Prefetch('section_tours__tour', queryset=Tour.objects.filter(status='active').annotate(
-            calculated_average_rating=Coalesce(Avg('reviews__overall_rating'), Value(0.0)),
-            calculated_total_reviews=Count('reviews')
-        ).select_related(
-            'supplier',
-            'city__country',
-            'destination_region'
-        ).prefetch_related('images')),
-    ).order_by('rank', '-created_at')
-    sliders = Slider.objects.filter(status='active').order_by('-created_at')
-    team_members = TeamMember.objects.all().order_by('-created_at')
-    
-    all_tours = Tour.objects.filter(status='active').annotate(
-        calculated_average_rating=Coalesce(Avg('reviews__overall_rating'), Value(0.0)),
-        calculated_total_reviews=Count('reviews')
-    ).select_related(
-        'supplier', 'category', 'destination_region', 'city', 'city__country'
-    ).prefetch_related('images').order_by('rank')[:12]
-    
-    souvenirs = Souvenir.objects.filter(status='active').order_by('-created_at')[:8]
-    
-    context = {
-        'reviews': reviews,
-        'featured_blogs': featured_blogs,
-        'faqs': faqs,
-        'cities': cities,
-        'categories': categories,
-        'tour_suppliers': tour_suppliers,
-        'destination_regions': destination_regions,
-        'countries': countries,
-        'feature_sections': feature_sections,
-        'sliders': sliders,
-        'all_tours': all_tours,
-        'team_members': team_members,
-        'souvenirs': souvenirs,
-    }
+    def _build_home_context():
+        reviews = list(CustomerReviewStatic.objects.filter(is_active=True).order_by('display_order', '-created_at'))
+        featured_blogs = list(BlogPost.objects.filter(status='published', is_featured=True).order_by('-created_at'))
+        faqs = list(FAQ.objects.filter(status='active', is_featured=True).order_by('display_order', '-created_at'))
+        cities = list(City.objects.filter(is_active=True).annotate(tour_count=Count('tours', filter=Q(tours__status='active'))).order_by('name'))
+        feature_sections = list(
+            FeatureSection.objects.filter(status='active').prefetch_related(
+                Prefetch('section_tours__tour', queryset=Tour.objects.filter(status='active').annotate(
+                    calculated_average_rating=Coalesce(Avg('reviews__overall_rating'), Value(0.0)),
+                    calculated_total_reviews=Count('reviews')
+                ).select_related(
+                    'supplier',
+                    'city__country',
+                    'destination_region'
+                ).prefetch_related('images')),
+            ).order_by('rank', '-created_at')
+        )
+        sliders = list(Slider.objects.filter(status='active').order_by('-created_at'))
+        team_members = list(TeamMember.objects.all().order_by('-created_at'))
+        all_tours = list(
+            Tour.objects.filter(status='active').annotate(
+                calculated_average_rating=Coalesce(Avg('reviews__overall_rating'), Value(0.0)),
+                calculated_total_reviews=Count('reviews')
+            ).select_related(
+                'supplier', 'category', 'destination_region', 'city', 'city__country'
+            ).prefetch_related('images').order_by('rank')[:12]
+        )
+        souvenirs = list(Souvenir.objects.filter(status='active').order_by('-created_at')[:8])
+
+        return {
+            'reviews': reviews,
+            'featured_blogs': featured_blogs,
+            'faqs': faqs,
+            'cities': cities,
+            'feature_sections': feature_sections,
+            'sliders': sliders,
+            'all_tours': all_tours,
+            'team_members': team_members,
+            'souvenirs': souvenirs,
+        }
+
+    context = cache.get_or_set('home_page_context_v1', _build_home_context, 300)
 
     return render(request, 'frontend/pages/home.html', context)
 

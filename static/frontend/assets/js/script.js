@@ -1737,11 +1737,8 @@ Template Name: DreamsTour - Bootstrap Template
 		return false;
   });
 
-  // Loader	
-  $('#loader-wrapper').show();
-  setTimeout(function () {
-      $("#loader-wrapper").hide();
-  }, 300);
+  // Loader removed for instant First Contentful Paint / LCP
+  $("#loader-wrapper").hide();
 
   // Initially hide the chat window on screens smaller than 991px
   if ($(window).width() <= 991) {

@@ -22,9 +22,9 @@
                 <div class="card-img rounded-top">
                     <a href="{% url 'blog_detail_fronted' blog.slug_id %}" class="blog-img">
                         {% if blog.featured_image %}
-                            <img src="{{ blog.featured_image.url }}" class="rounded-top" alt="{{ blog.title }}">
+                            <img src="{{ blog.featured_image.url }}" class="rounded-top" loading="lazy" decoding="async" alt="{{ blog.title }}">
                         {% else %}
-                            <img src="{% static 'frontend/assets/img/blog/blog-default.jpg' %}" class="rounded-top" alt="{{ blog.title }}">
+                            <img src="{% static 'frontend/assets/img/blog/blog-default.jpg' %}" class="rounded-top" loading="lazy" decoding="async" alt="{{ blog.title }}">
                         {% endif %}
                     </a>
                     <div class="blog-date">

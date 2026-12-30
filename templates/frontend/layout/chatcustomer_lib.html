@@ -239,34 +239,38 @@
       });
   }
 
-  $('#customerChatForm').on('submit', function(e) {
-      e.preventDefault();
-      const input = $('#customerMessageInput');
-      const message = input.val().trim();
-      if (message === '') return;
-      
-      const csrfToken = $('#customerChatForm [name=csrfmiddlewaretoken]').val();
-      
-      input.val('');
-      
-      $.ajax({
-          url: '{% url "customer_chat_send" %}',
-          type: 'POST',
-          data: { 
-              message: message,
-              csrfmiddlewaretoken: csrfToken
-          },
-          success: function(res) {
-              if(res.status === 'success') {
-                  loadCustomerChatMessages(); 
-              } else {
-                  alert("Error: " + (res.message || "Unknown error"));
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.jQuery) {
+      $('#customerChatForm').on('submit', function(e) {
+          e.preventDefault();
+          const input = $('#customerMessageInput');
+          const message = input.val().trim();
+          if (message === '') return;
+          
+          const csrfToken = $('#customerChatForm [name=csrfmiddlewaretoken]').val();
+          
+          input.val('');
+          
+          $.ajax({
+              url: '{% url "customer_chat_send" %}',
+              type: 'POST',
+              data: { 
+                  message: message,
+                  csrfmiddlewaretoken: csrfToken
+              },
+              success: function(res) {
+                  if(res.status === 'success') {
+                      loadCustomerChatMessages(); 
+                  } else {
+                      alert("Error: " + (res.message || "Unknown error"));
+                  }
+              },
+              error: function() {
+                  alert('Failed to send message.');
               }
-          },
-          error: function() {
-              alert('Failed to send message.');
-          }
+          });
       });
+    }
   });
 
   function openCustomerChat() {

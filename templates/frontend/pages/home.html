@@ -18,9 +18,11 @@
 </section>
 
 
-<!-- {% include 'frontend/pages/homepage/home_country_lib.html' %} -->
-<!-- {% include 'frontend/pages/homepage/home_region_lib.html' %} -->
-<!-- {% include 'frontend/pages/homepage/home_tourprovider_lib.html' %} -->
+{% comment %}
+{% include 'frontend/pages/homepage/home_country_lib.html' %}
+{% include 'frontend/pages/homepage/home_region_lib.html' %}
+{% include 'frontend/pages/homepage/home_tourprovider_lib.html' %}
+{% endcomment %}
 
 {% cache 300 homepage_tour_all current_lang %}
 {% include 'frontend/pages/homepage/home_tour_all_lib.html' %}
